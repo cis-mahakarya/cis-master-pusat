@@ -1438,7 +1438,8 @@
     window.openScreen = (id) => {
         document.getElementById('mainDashboard').style.display = 'none'; document.getElementById(id).style.display = 'flex';
         if(id === 'scr-donasi-admin') window.loadAdminDonasi();
-        if(id === 'scr-team') { window.loadDataTim(); window.loadConfigBonusTim(); } 
+        if(id === 'scr-paket') { window.loadMarketPrice(); window.loadPaket(); }
+		if(id === 'scr-team') { window.loadDataTim(); window.loadConfigBonusTim(); } 
         if(id === 'scr-approval') window.switchTabWd('pending'); 
         if(id === 'scr-cpanel') window.loadDaftarAdmin();
 		if(id === 'scr-keamanan') { window.loadSecurityConfig(); window.loadThreatLog(); }
@@ -2325,59 +2326,7 @@
         }
     };
 
-    window.loadPaket = async () => {
-        const tbody = document.getElementById('tblPaket');
-        tbody.innerHTML = '';
-        const snap = await getDocs(query(collection(db, "Config_Mining"), orderBy("nominal", "asc")));
-        if(snap.empty) {
-            tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Belum ada paket.</td></tr>";
-            return;
-        }
-        let no = 1;
-        snap.forEach(d => {
-            const p = d.data();
-            let waktu = formatTanggalJam(p.dibuat_pada);
-            let hashTampil = formatHashrateCIS(p.speed);
-            let yieldHarian = formatVrscPintar((p.speed || 0) * 86400);
-            tbody.innerHTML += `<tr>
-                <td style='text-align:center; font-weight:bold;'>${no++}</td>
-                <td style='font-size:0.75rem; color:#94a3b8;'>${waktu}</td>
-                <td><b>Rp ${p.nominal.toLocaleString('id-ID')}</b></td>
-                <td>
-                    <span style='color:#38bdf8; font-family:Orbitron; font-weight:900;'>${hashTampil}</span><br/>
-                    <span style='font-size:0.75rem; color:#4ade80;'>~ ${yieldHarian} VRSC/hari</span> <span style='font-size:0.7rem; color:#94a3b8;'>(${p.durasi_hari} Hari)</span>
-                </td>
-                <td><button class='action-btn btn-del' onclick='window.delPaket("${d.id}")'><i class='fa-solid fa-trash'></i></button></td>
-            </tr>`;
-        });
-    };
-    document.getElementById('btnSimpanPaket').addEventListener('click', async () => { 
-        const n = getFloatVal('setNominal'); 
-        const s = getFloatVal('setSpeed'); 
-        const h = parseInt(document.getElementById('setHari').value); 
-        if(!n || !s || !h) { alert("Isi form Nominal, Speed, dan Durasi!"); return; } 
-        
-        const btn = document.getElementById('btnSimpanPaket'); 
-        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Menyimpan..."; 
-        btn.disabled = true;
-        
-        try {
-            await addDoc(collection(db, "Config_Mining"), { nominal: n, speed: s, durasi_hari: h, dibuat_pada: serverTimestamp() }); 
-            window.showToast("Paket Tersimpan ke Database!"); 
-            window.loadPaket(); 
-            
-            document.getElementById('setNominal').value = ""; 
-            document.getElementById('setSpeed').value = ""; 
-            document.getElementById('setHari').value = "30"; 
-            prevNominal = 0; 
-            window.hitungKalkulator(); 
-        } catch (e) {
-            alert("Gagal menyimpan paket.");
-        }
-        
-        btn.innerHTML = "<i class='fa-solid fa-cloud-arrow-up'></i> Simpan Paket ke Database"; 
-        btn.disabled = false;
-    });
+    document.getElementById('btnSimpanPaket').addEventListener('click', async () => {
 
     // --- START: HAPUS PAKET DENGAN OTORISASI PIN ---
     window.delPaket = async (id) => {
