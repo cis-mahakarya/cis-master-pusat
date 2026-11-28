@@ -2269,6 +2269,127 @@
         } 
     };
 
+	window.toggleMasterReset = () => { let isUnlocked = document.getElementById('unlockReset').checked; let btn = document.getElementById('btnMasterReset'); if(isUnlocked) { btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; } else { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; } };
+    window.masterReset = async () => { 
+        if(!document.getElementById('unlockReset').checked) return alert("Buka kunci terlebih dahulu!"); 
+        if(!confirm("PERINGATAN SANGAT KERAS!\nSeluruh data member, token, dan riwayat akan DIHAPUS PERMANEN dari database.\nSistem kembali seperti baru diinstal. Lanjutkan?")) return; 
+        if(prompt("Ketik 'RESET' untuk konfirmasi penghancuran data:") !== "RESET") return alert("Master Reset dibatalkan."); 
+        
+        const btn = document.getElementById('btnMasterReset'); btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENGHANCURKAN & MEMBANGUN ULANG..."; btn.disabled = true; 
+        try { 
+            const snapU = await getDocs(collection(db, "Akun_Publik")); for (const d of snapU.docs) { await deleteDoc(doc(db, "Akun_Publik", d.id)); } 
+            await addDoc(collection(db, "Akun_Publik"), { username: "CIS01", email: "cis01@gmail.com", wa: "6281234567890", password: "admin", tx_pin: "123456", referred_by: "MASTER", saldo_vrsc: 0, kecepatan_hash: 0, expired_at: Date.now() + (365 * 86400000), status_akun: "AKTIF", created_at: serverTimestamp(), saldo_rupiah: 0, total_bonus_sponsor_vrsc: 0, device_id: "" });
+            const listKoleksi = [ "Database_Token", "Mutasi_Mining", "Mutasi_Pusat", "Notifikasi_Personal", "Notifikasi_Global", "Request_Withdraw", "Pesan_Bantuan", "System_Config" ]; 
+            for (const kol of listKoleksi) { const snap = await getDocs(collection(db, kol)); for (const d of snap.docs) { await deleteDoc(doc(db, kol, d.id)); } } 
+            alert("FACTORY RESET BERHASIL!\nDatabase bersih total. Akun Utama (CIS01) telah otomatis diciptakan."); window.location.reload();
+        } catch(e) { alert("Gagal total! Pastikan koneksi internet stabil."); btn.innerHTML = "<i class='fa-solid fa-triangle-exclamation'></i> ULANGI MASTER RESET"; btn.disabled = false; } 
+    };
+
+    window.loadMarketPrice = async () => {
+        const tbody = document.getElementById('tblMarketPrice'); const selNom = document.getElementById('nomToken');
+        if(tbody) tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat...</td></tr>"; let optHtml = "";
+        try {
+            const snap = await getDocs(query(collection(db, "Config_Marketplace"), orderBy("modal", "asc"))); let html = "";
+            snap.forEach(d => {
+                let p = d.data(); let badgeColor = p.jenis === 'REG' ? '#fbbf24' : '#4ade80';
+                html += `<tr><td><span class='badge' style='background:${badgeColor}; color:#0f172a;'>${p.jenis}</span></td><td style='font-size:0.8rem;'>${p.keterangan}</td><td><span style='color:#94a3b8; font-size:0.75rem;'>Modal: Rp ${p.modal.toLocaleString('id-ID')}</span><br/><b style='color:#f59e0b;'>Jual: Rp ${p.jual.toLocaleString('id-ID')}</b></td><td><button class='action-btn btn-del' onclick='window.delMarketPrice("${d.id}")'><i class='fa-solid fa-trash'></i></button></td></tr>`;
+                optHtml += `<option value='${p.modal}'>Rp ${(p.modal/1000)}K (${p.jenis})</option>`;
+            });
+            if(tbody) tbody.innerHTML = html === "" ? "<tr><td colspan='4' style='text-align:center;'>Belum ada data.</td></tr>" : html;
+            if(selNom) selNom.innerHTML = optHtml === "" ? "<option value='10000'>Default 10K</option>" : optHtml;
+        } catch(e) {}
+    };
+
+    window.simpanMarketPrice = async () => {
+        let jenis = document.getElementById('setMpJenis').value; let modal = parseInt(document.getElementById('setMpModal').value) || 0; let jual = parseInt(document.getElementById('setMpJual').value) || 0; let ket = document.getElementById('setMpKet').value.trim();
+        if(modal <= 0 || jual <= 0 || !ket) return alert("Isi Modal, Harga Jual, dan Keterangan!");
+        const btn = document.querySelector(`button[onclick='simpanMarketPrice()']`); btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Menyimpan..."; btn.disabled = true;
+        try { await addDoc(collection(db, "Config_Marketplace"), { jenis: jenis, modal: modal, jual: jual, keterangan: ket, timestamp: serverTimestamp() }); showToast("Harga Pasar Ditambahkan!"); document.getElementById('setMpModal').value = ""; document.getElementById('setMpJual').value = ""; document.getElementById('setMpKet').value = ""; window.loadMarketPrice(); } catch(e) { alert("Gagal menyimpan harga pasar."); }
+        btn.innerHTML = "<i class='fa-solid fa-save'></i> Tambah ke Harga Pasar"; btn.disabled = false;
+    };
+
+    window.delMarketPrice = async (id) => { if(confirm("Hapus harga pasar ini?")) { await deleteDoc(doc(db, "Config_Marketplace", id)); window.loadMarketPrice(); } };
+
+    window.updateHashSlider = function() { 
+        let khs = document.getElementById('slideHash').value; 
+        document.getElementById('valSliderMhs').innerText = khs + " kH/s"; 
+        let mhs = khs / 1000; 
+        let baseVrscRewardPerMhs = 0.015; 
+        let vrscPerHari = mhs * baseVrscRewardPerMhs; 
+        let rpPerHari = Math.floor(vrscPerHari * globalVrscPriceIdr); 
+        let speedCIS = vrscPerHari / 86400; 
+        document.getElementById('valHashVrsc').innerText = formatVrscPintar(vrscPerHari) + " VRSC"; 
+        document.getElementById('valHashRp').innerText = "Rp " + rpPerHari.toLocaleString('id-ID'); 
+        let elSpeedCis = document.getElementById('valSpeedCIS');
+        elSpeedCis.setAttribute('data-raw', speedCIS.toFixed(10));
+        elSpeedCis.innerText = formatHashrateCIS(speedCIS) + " (~" + formatVrscPintar(vrscPerHari) + " VRSC/hr)"; 
+    };
+    
+    window.salinSpeedKeForm = function() { 
+        let el = document.getElementById('valSpeedCIS');
+        let raw = el.getAttribute('data-raw') || el.innerText.replace(" V/s", ""); 
+        let val = parseFloat(raw) || 0;
+        if (val > 0) {
+            document.getElementById('setSpeed').value = val; 
+            window.hitungKalkulator(); 
+        }
+    };
+    
+    let prevNominal = 0; 
+    
+    window.onNominalInput = function() { 
+        let curNominal = getFloatVal('setNominal'); 
+        let curSpeed = getFloatVal('setSpeed'); 
+        if (prevNominal > 0 && curNominal > 0 && curSpeed > 0) { 
+            let ratio = curNominal / prevNominal; 
+            document.getElementById('setSpeed').value = parseFloat((curSpeed * ratio).toFixed(10)); 
+        } 
+        prevNominal = curNominal; 
+        window.hitungKalkulator(); 
+    };
+    
+    window.onSpeedInput = function() { 
+        prevNominal = getFloatVal('setNominal'); 
+        window.hitungKalkulator(); 
+    };
+
+    window.hitungKalkulator = function() {
+      let nominal = getFloatVal('setNominal'); 
+      let speed = getFloatVal('setSpeed'); 
+      let harga = getFloatVal('setHarga'); 
+      let durasiHari = parseInt(document.getElementById('setHari').value) || 30;
+      let perHari = speed * 86400; 
+      let totalVrsc = perHari * durasiHari; 
+      let totalRp = Math.floor(totalVrsc * harga); 
+      let profitRp = totalRp - nominal; 
+      let roiPersen = nominal > 0 ? ((profitRp / nominal) * 100).toFixed(2) : 0;
+
+      let elPrev = document.getElementById('previewSpeedHash');
+      if (elPrev) {
+          elPrev.innerText = speed > 0 ? (formatHashrateCIS(speed) + " (~" + formatVrscPintar(perHari) + " VRSC/hr)") : "0 H/s (~0 VRSC/hr)";
+      }
+      
+      document.getElementById('resJam').innerText = formatVrscPintar(speed * 3600) + " VRSC"; 
+      document.getElementById('resHari').innerText = formatVrscPintar(perHari) + " VRSC"; 
+      document.getElementById('resMinggu').innerText = formatVrscPintar(perHari * 7) + " VRSC"; 
+      document.getElementById('resBulan').innerText = formatVrscPintar(perHari * 30) + " VRSC"; 
+      document.getElementById('resJamIdr').innerText = "Rp " + Math.floor((speed * 3600) * harga).toLocaleString('id-ID'); 
+      document.getElementById('resHariIdr').innerText = "Rp " + Math.floor(perHari * harga).toLocaleString('id-ID'); 
+      document.getElementById('resMingguIdr').innerText = "Rp " + Math.floor((perHari * 7) * harga).toLocaleString('id-ID'); 
+      document.getElementById('resBulanIdr').innerText = "Rp " + Math.floor((perHari * 30) * harga).toLocaleString('id-ID');
+      
+      document.getElementById('lblDurasi').innerText = durasiHari; 
+      document.getElementById('resTotalVrsc').innerText = formatVrscPintar(totalVrsc); 
+      document.getElementById('resTotalRp').innerText = "Rp " + totalRp.toLocaleString('id-ID');
+      
+      let roiEl = document.getElementById('resRoi'); 
+      if (nominal > 0) { 
+          roiEl.innerHTML = profitRp >= 0 ? `<span style="color:#4ade80;"><i class="fa-solid fa-arrow-trend-up"></i> + Rp ${profitRp.toLocaleString('id-ID')} (${roiPersen}%)</span>` : `<span style="color:#f87171;"><i class="fa-solid fa-arrow-trend-down"></i> - Rp ${Math.abs(profitRp).toLocaleString('id-ID')} (${roiPersen}%)</span>`; 
+      } else { 
+          roiEl.innerHTML = "-"; 
+      }
+    };
+	
     window.toggleAccordion = function(headerElement) {
         const item = headerElement.parentElement;
         item.classList.toggle('active');
@@ -2326,7 +2447,80 @@
         }
     };
 
-    document.getElementById('btnSimpanPaket').addEventListener('click', async () => {
+    window.loadPaket = async () => {
+        const tbody = document.getElementById('tblPaket');
+        if (!tbody) return;
+        tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat daftar paket...</td></tr>";
+
+        try {
+            const snap = await getDocs(collection(db, "Config_Mining"));
+            if (snap.empty) {
+                tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8;'>Belum ada paket di database.</td></tr>";
+                return;
+            }
+
+            let listPaket = [];
+            snap.forEach(d => {
+                listPaket.push({ id: d.id, ...d.data() });
+            });
+            listPaket.sort((a, b) => (Number(a.nominal) || 0) - (Number(b.nominal) || 0));
+
+            let html = "";
+            let no = 1;
+            listPaket.forEach(p => {
+                let nominalNum = Number(p.nominal) || 0;
+                let speedNum = Number(p.speed) || 0;
+                let durasiNum = parseInt(p.durasi_hari) || 30;
+                let waktu = formatTanggalJam(p.dibuat_pada);
+                let hashTampil = formatHashrateCIS(speedNum);
+                let yieldHarian = formatVrscPintar(speedNum * 86400);
+
+                html += `<tr>
+                    <td style='text-align:center; font-weight:bold;'>${no++}</td>
+                    <td style='font-size:0.75rem; color:#94a3b8;'>${waktu}</td>
+                    <td><b>Rp ${nominalNum.toLocaleString('id-ID')}</b></td>
+                    <td>
+                        <span style='color:#38bdf8; font-family:Orbitron; font-weight:900;'>${hashTampil}</span><br/>
+                        <span style='font-size:0.75rem; color:#4ade80;'>~ ${yieldHarian} VRSC/hari</span> <span style='font-size:0.7rem; color:#94a3b8;'>(${durasiNum} Hari)</span>
+                    </td>
+                    <td><button class='action-btn btn-del' onclick='window.delPaket("${p.id}")'><i class='fa-solid fa-trash'></i></button></td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = html;
+        } catch (e) {
+            console.error("Gagal load Config_Mining:", e);
+            tbody.innerHTML = `<tr><td colspan='5' style='text-align:center; color:#ef4444;'>Gagal memuat paket: ${e.message}</td></tr>`;
+        }
+    };
+
+    document.getElementById('btnSimpanPaket').addEventListener('click', async () => { 
+        const n = getFloatVal('setNominal'); 
+        const s = getFloatVal('setSpeed'); 
+        const h = parseInt(document.getElementById('setHari').value); 
+        if(!n || !s || !h) { alert("Isi form Nominal, Speed, dan Durasi!"); return; } 
+        
+        const btn = document.getElementById('btnSimpanPaket'); 
+        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Menyimpan..."; 
+        btn.disabled = true;
+        
+        try {
+            await addDoc(collection(db, "Config_Mining"), { nominal: n, speed: s, durasi_hari: h, dibuat_pada: serverTimestamp() }); 
+            window.showToast("Paket Tersimpan ke Database!"); 
+            window.loadPaket(); 
+            
+            document.getElementById('setNominal').value = ""; 
+            document.getElementById('setSpeed').value = ""; 
+            document.getElementById('setHari').value = "30"; 
+            prevNominal = 0; 
+            window.hitungKalkulator(); 
+        } catch (e) {
+            alert("Gagal menyimpan paket.");
+        }
+        
+        btn.innerHTML = "<i class='fa-solid fa-cloud-arrow-up'></i> Simpan Paket ke Database"; 
+        btn.disabled = false;
+    });
 
     // --- START: HAPUS PAKET DENGAN OTORISASI PIN ---
     window.delPaket = async (id) => {
@@ -3532,19 +3726,6 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
         // --------------------------
 
 		// --- MESIN PUSAT PPOB ---
-        window.loadConfigPpob = async () => {
-            try {
-                const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "PPOB_CONFIG")));
-                if(!snap.empty) {
-                    let d = snap.docs[0].data();
-                    document.getElementById('inpMarkupPpob').value = d.markup || 0;
-                    document.getElementById('inpSyaratSpeedPpob').value = d.min_beli_speed || 0;
-                    document.getElementById('togglePpobActive').checked = d.is_active || false;
-                    document.getElementById('togglePpobAutoApi').checked = d.is_auto_api || false;
-                }
-            } catch(e) { console.log("Gagal memuat config PPOB"); }
-        };
-
         window.loadConfigPpob = async () => {
             try {
                 const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "PPOB_CONFIG")));
