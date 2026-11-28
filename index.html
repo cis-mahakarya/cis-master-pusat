@@ -604,36 +604,100 @@
         </div>
       </div>
 
-      <!-- ACCORDION 4: Kalkulator Paket (DIBUKA SEJAK AWAL) -->
-      <div class='accordion-item active'>
+      <!-- ACCORDION 4: Kalkulator Paket & Evaluasi Harga Realtime -->
+      <div class='accordion-item active' id='accKalkulatorPaket'>
         <div class='accordion-header' onclick='toggleAccordion(this)'>
-            <span style='color:#a855f7;'><i class='fa-solid fa-calculator'></i> Kalkulator &amp; Logika Paket Database</span>
+            <span style='color:#a855f7;'><i class='fa-solid fa-calculator'></i> Kalkulator &amp; Evaluasi Harga Paket Realtime</span>
             <i class='fa-solid fa-chevron-down chevron'></i>
         </div>
         <div class='accordion-content'>
             <div class='accordion-inner'>
-                <div style='display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:15px; margin-bottom:20px;'>
-                    <div class='form-group' style='margin:0;'><label>Modal Nominal (Rp)</label><input id='setNominal' oninput='onNominalInput()' type='text' style='border-color:#a855f7; font-size:1.1rem; font-weight:bold; color:#c084fc;'></div>
-                    <div class='form-group' style='margin:0;'><label>Speed (V/s)</label><input id='setSpeed' oninput='onSpeedInput()' type='text' style='border-color:#38bdf8; font-size:1.1rem; font-weight:bold; color:#7dd3fc;'><div id='previewSpeedHash' style='font-size:0.72rem; color:#4ade80; margin-top:5px; font-weight:bold;'>0 H/s (~0 VRSC/hr)</div></div>
-                    <div class='form-group' style='margin:0;'><label>Durasi (Hari)</label><input id='setHari' oninput='hitungKalkulator()' type='number' value='30'></div>
-                    <div class='form-group' style='margin:0;'><label>Harga Live VRSC (Rp)</label><input id='setHarga' oninput='hitungKalkulator()' type='number' value='1600'></div>
+                <!-- PILIH PAKET JADI UNTUK DIEVALUASI -->
+                <div style='background:#0b0f19; border:1px dashed #38bdf8; border-radius:10px; padding:12px; margin-bottom:15px;'>
+                    <label style='color:#38bdf8; margin-bottom:6px;'><i class='fa-solid fa-sliders'></i> Evaluasi Paket yang Sudah Jadi (Ikuti Harga VRSC Realtime)</label>
+                    <div style='display:flex; gap:10px; flex-wrap:wrap;'>
+                        <select id='selEvaluasiPaket' onchange='window.muatPaketKeKalkulator(this.value)' style='flex:1; min-width:200px; border-color:#38bdf8; color:#e2e8f0;'>
+                            <option value=''>-- Buat Paket Baru / Pilih Paket Aktif --</option>
+                        </select>
+                        <button type='button' onclick='window.batalEditPaket()' class='action-btn bg-dark' style='margin:0; padding:10px 14px; border:1px solid #475569;'><i class='fa-solid fa-rotate-left'></i> Reset Form</button>
+                    </div>
+                    <div id='badgeModeEditPaket' style='display:none; margin-top:10px; padding:8px 10px; border-radius:6px; background:rgba(245, 158, 11, 0.15); border:1px solid #f59e0b; color:#fbbf24; font-size:0.75rem; font-weight:bold;'>
+                        <i class='fa-solid fa-pen-to-square'></i> Mode Evaluasi Paket Aktif — Ubah Harga VRSC untuk simulasi, atau ubah Nominal/Speed lalu klik Update.
+                    </div>
+                    <input type='hidden' id='editPaketId' value=''>
+                    <input type='hidden' id='editPaketNominalLama' value='0'>
                 </div>
 
+                <div style='display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:15px; margin-bottom:15px;'>
+                    <div class='form-group' style='margin:0;'>
+                        <label>Nilai Jual Token / Modal (Rp)</label>
+                        <input id='setNominal' oninput='onNominalInput()' type='text' placeholder='10000' style='border-color:#a855f7; font-size:1.1rem; font-weight:bold; color:#c084fc;'>
+                    </div>
+                    <div class='form-group' style='margin:0;'>
+                        <label>Speed (V/s atau MH/s)</label>
+                        <input id='setSpeed' oninput='onSpeedInput()' type='text' placeholder='0.00000138 atau 1.38 MH/s' style='border-color:#38bdf8; font-size:1.05rem; font-weight:bold; color:#7dd3fc;'>
+                        <div id='previewSpeedHash' style='font-size:0.72rem; color:#4ade80; margin-top:5px; font-weight:bold;'>0 H/s (~0 VRSC/hr)</div>
+                    </div>
+                    <div class='form-group' style='margin:0;'>
+                        <label>Durasi (Hari)</label>
+                        <input id='setHari' oninput='hitungKalkulator()' type='number' value='30'>
+                    </div>
+                    <div class='form-group' style='margin:0;'>
+                        <label style='display:flex; justify-content:space-between; align-items:center;'>
+                            <span>Harga VRSC (Rp)</span>
+                            <button type='button' onclick='window.sinkronHargaLiveKalkulator()' style='background:transparent; border:1px solid #10b981; color:#4ade80; padding:1px 6px; border-radius:4px; font-size:0.6rem; cursor:pointer;'>Live</button>
+                        </label>
+                        <input id='setHarga' oninput='hitungKalkulator()' type='number' step='any' value='1600'>
+                    </div>
+                </div>
+
+                <!-- ALAT BANTU REKOMENDASI HARGA TOKEN -->
+                <div style='background:rgba(16, 185, 129, 0.08); border:1px solid #10b981; border-radius:10px; padding:12px; margin-bottom:15px;'>
+                    <div style='display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;'>
+                        <div class='form-group' style='flex:1; min-width:160px; margin:0;'>
+                            <label style='color:#4ade80;'><i class='fa-solid fa-bullseye'></i> Target Profit Member 30 Hari (%)</label>
+                            <input id='inpTargetRoiPersen' type='number' value='30' placeholder='Contoh: 30' style='border-color:#10b981; color:#4ade80; font-weight:bold;'>
+                        </div>
+                        <button type='button' onclick='window.terapkanTargetProfit()' class='btn-main' style='width:auto; padding:12px 16px; background:#10b981; color:#0f172a; font-size:0.75rem;'><i class='fa-solid fa-wand-magic-sparkles'></i> Hitung Saran Harga Token</button>
+                    </div>
+                    <div id='infoSaranHargaToken' style='font-size:0.72rem; color:#94a3b8; margin-top:8px;'>Atur target profit (%) untuk menghitung ulang harga jual token ideal saat harga VRSC naik/turun.</div>
+                </div>
+
+                <!-- HASIL KALKULASI 5 SKALA WAKTU (DETIK - BULANAN) -->
                 <div style='background:#1e293b; border-radius:10px; padding:15px; border:1px solid #475569;'>
-                    <div class='calc-grid' style='grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom:15px;'>
-                        <div class='calc-item'><div class='calc-title'>ESTIMASI 1 JAM</div><div class='calc-val' id='resJam'>0.000000 VRSC</div><div id='resJamIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
-                        <div class='calc-item'><div class='calc-title'>ESTIMASI 1 HARI</div><div class='calc-val' id='resHari'>0.000000 VRSC</div><div id='resHariIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
-                        <div class='calc-item'><div class='calc-title'>ESTIMASI 1 MINGGU</div><div class='calc-val' id='resMinggu'>0.000000 VRSC</div><div id='resMingguIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
-                        <div class='calc-item'><div class='calc-title'>ESTIMASI 30 HARI</div><div class='calc-val' id='resBulan'>0.000000 VRSC</div><div id='resBulanIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
+                    <div class='calc-item' style='margin-bottom:12px; border-color:#38bdf8; background:rgba(56, 189, 248, 0.08);'>
+                        <div class='calc-title' style='color:#38bdf8;'><i class='fa-solid fa-stopwatch'></i> ESTIMASI PER 1 DETIK (REALTIME)</div>
+                        <div class='calc-val' id='resDetik' style='color:#38bdf8;'>0 VRSC</div>
+                        <div id='resDetikIdr' style='font-size:0.8rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div>
+                    </div>
+                    <div class='calc-grid' style='grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom:15px;'>
+                        <div class='calc-item'><div class='calc-title'>ESTIMASI 1 JAM</div><div class='calc-val' id='resJam'>0 VRSC</div><div id='resJamIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
+                        <div class='calc-item'><div class='calc-title'>ESTIMASI 1 HARI</div><div class='calc-val' id='resHari'>0 VRSC</div><div id='resHariIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
+                        <div class='calc-item'><div class='calc-title'>ESTIMASI 1 MINGGU</div><div class='calc-val' id='resMinggu'>0 VRSC</div><div id='resMingguIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
+                        <div class='calc-item'><div class='calc-title'>ESTIMASI BULANAN (30 HARI)</div><div class='calc-val' id='resBulan'>0 VRSC</div><div id='resBulanIdr' style='font-size:0.75rem; color:#4ade80; margin-top:3px; font-weight:bold;'>Rp 0</div></div>
                     </div>
                     <div class='calc-total'>
                         <div style='font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color:#fbbf24; letter-spacing:1px;'>TOTAL ASET RUPIAH SELAMA <span id='lblDurasi' style='color:#fff;'>30</span> HARI</div>
                         <div id='resTotalRp' style='font-family:Orbitron; font-size:2rem; font-weight:900; color:#fff; margin:10px 0;'>Rp 0</div>
-                        <div style='font-size:0.85rem; margin-top:5px; font-weight:bold; color:#e2e8f0;'>( Total Panen: <span id='resTotalVrsc' style='color:#fbbf24;'>0.000000</span> VRSC )</div>
+                        <div style='font-size:0.85rem; margin-top:5px; font-weight:bold; color:#e2e8f0;'>( Total Panen: <span id='resTotalVrsc' style='color:#fbbf24;'>0</span> VRSC )</div>
                         <div id='resRoi' style='font-size:0.95rem; margin-top:10px; background:rgba(0,0,0,0.3); padding:8px; border-radius:8px; display:inline-block;'>-</div>
                     </div>
                 </div>
-                <button class='btn-main' id='btnSimpanPaket' style='background:#8b5cf6; margin-top:15px;'><i class='fa-solid fa-cloud-arrow-up'></i> Simpan Paket ke Database</button>
+
+                <!-- TOMBOL SIMPAN BARU -->
+                <button class='btn-main' id='btnSimpanPaket' style='background:#8b5cf6; margin-top:15px;'><i class='fa-solid fa-cloud-arrow-up'></i> Simpan Paket Baru ke Database</button>
+
+                <!-- TOMBOL UPDATE PAKET LAMA (MUNCUL SAAT MODE EVALUASI) -->
+                <div id='wrapBtnUpdatePaket' style='display:none; margin-top:15px; background:#0b0f19; padding:12px; border-radius:10px; border:1px solid #f59e0b;'>
+                    <label style='display:flex; align-items:center; gap:8px; cursor:pointer; color:#e2e8f0; text-transform:none; font-size:0.75rem; margin-bottom:10px;'>
+                        <input type='checkbox' id='chkSyncMarketPrice' checked style='width:18px; height:18px; accent-color:#f59e0b;'>
+                        <span>Sekaligus perbarui nilai jual token <b>MINING</b> di Daftar Harga Pasar (jika modal lama cocok)</span>
+                    </label>
+                    <div style='display:flex; gap:10px; flex-wrap:wrap;'>
+                        <button type='button' id='btnUpdatePaket' onclick='window.updatePaketDatabase()' class='btn-main' style='flex:2; background:#f59e0b; color:#0f172a;'><i class='fa-solid fa-lock'></i> Update Harga &amp; Paket (PIN)</button>
+                        <button type='button' onclick='window.batalEditPaket()' class='btn-main' style='flex:1; background:#334155; color:#fff;'>Batal</button>
+                    </div>
+                </div>
             </div>
         </div>
       </div>
@@ -2335,59 +2399,231 @@
         }
     };
     
-    let prevNominal = 0; 
-    
-    window.onNominalInput = function() { 
-        let curNominal = getFloatVal('setNominal'); 
-        let curSpeed = getFloatVal('setSpeed'); 
-        if (prevNominal > 0 && curNominal > 0 && curSpeed > 0) { 
-            let ratio = curNominal / prevNominal; 
-            document.getElementById('setSpeed').value = parseFloat((curSpeed * ratio).toFixed(10)); 
-        } 
-        prevNominal = curNominal; 
-        window.hitungKalkulator(); 
+    let prevNominal = 0;
+    window.cachedPaketList = [];
+
+    window.parseSpeedInput = function(rawVal) {
+        if (rawVal === null || rawVal === undefined) return 0;
+        let str = String(rawVal).trim();
+        let match = str.match(/^([0-9.,]+)\s*(ph\/s|th\/s|gh\/s|mh\/s|kh\/s|h\/s|v\/s)?$/i);
+        if (!match) {
+            let fallback = str.replace(/%/g, '').replace(/,/g, '.');
+            return parseFloat(fallback) || 0;
+        }
+        let numStr = match[1].replace(/,/g, '.');
+        let parts = numStr.split('.');
+        if (parts.length > 2) numStr = parts.slice(0, -1).join('') + '.' + parts[parts.length - 1];
+        let num = parseFloat(numStr) || 0;
+        let unit = (match[2] || '').toLowerCase();
+        if (unit === 'ph/s') return num * 1e3;
+        if (unit === 'th/s') return num;
+        if (unit === 'gh/s') return num * 1e-3;
+        if (unit === 'mh/s') return num * 1e-6;
+        if (unit === 'kh/s') return num * 1e-9;
+        if (unit === 'h/s')  return num * 1e-12;
+        return num;
     };
-    
-    window.onSpeedInput = function() { 
-        prevNominal = getFloatVal('setNominal'); 
-        window.hitungKalkulator(); 
+
+    function formatRupiahPresisi(rp) {
+        let n = Number(rp || 0);
+        if (n === 0) return "Rp 0";
+        if (Math.abs(n) < 10) return "Rp " + n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        return "Rp " + Math.round(n).toLocaleString('id-ID');
+    }
+
+    window.onNominalInput = function() {
+        let isEditing = document.getElementById('editPaketId') && document.getElementById('editPaketId').value !== "";
+        let curNominal = getFloatVal('setNominal');
+        let curSpeed = window.parseSpeedInput(document.getElementById('setSpeed').value);
+        if (!isEditing && prevNominal > 0 && curNominal > 0 && curSpeed > 0) {
+            let ratio = curNominal / prevNominal;
+            document.getElementById('setSpeed').value = Number((curSpeed * ratio).toFixed(12)).toFixed(10).replace(/\.?0+$/, "");
+        }
+        prevNominal = curNominal;
+        window.hitungKalkulator();
+    };
+
+    window.onSpeedInput = function() {
+        prevNominal = getFloatVal('setNominal');
+        window.hitungKalkulator();
+    };
+
+    window.sinkronHargaLiveKalkulator = function() {
+        if (globalVrscPriceIdr > 0) {
+            document.getElementById('setHarga').value = globalVrscPriceIdr;
+            window.hitungKalkulator();
+            window.showToast("Harga disinkronkan ke Live VRSC: Rp " + globalVrscPriceIdr.toLocaleString('id-ID'));
+        }
     };
 
     window.hitungKalkulator = function() {
-      let nominal = getFloatVal('setNominal'); 
-      let speed = getFloatVal('setSpeed'); 
-      let harga = getFloatVal('setHarga'); 
-      let durasiHari = parseInt(document.getElementById('setHari').value) || 30;
-      let perHari = speed * 86400; 
-      let totalVrsc = perHari * durasiHari; 
-      let totalRp = Math.floor(totalVrsc * harga); 
-      let profitRp = totalRp - nominal; 
-      let roiPersen = nominal > 0 ? ((profitRp / nominal) * 100).toFixed(2) : 0;
+        let nominal = getFloatVal('setNominal');
+        let speed = window.parseSpeedInput(document.getElementById('setSpeed').value);
+        let harga = getFloatVal('setHarga');
+        let durasiHari = parseInt(document.getElementById('setHari').value) || 30;
 
-      let elPrev = document.getElementById('previewSpeedHash');
-      if (elPrev) {
-          elPrev.innerText = speed > 0 ? (formatHashrateCIS(speed) + " (~" + formatVrscPintar(perHari) + " VRSC/hr)") : "0 H/s (~0 VRSC/hr)";
-      }
-      
-      document.getElementById('resJam').innerText = formatVrscPintar(speed * 3600) + " VRSC"; 
-      document.getElementById('resHari').innerText = formatVrscPintar(perHari) + " VRSC"; 
-      document.getElementById('resMinggu').innerText = formatVrscPintar(perHari * 7) + " VRSC"; 
-      document.getElementById('resBulan').innerText = formatVrscPintar(perHari * 30) + " VRSC"; 
-      document.getElementById('resJamIdr').innerText = "Rp " + Math.floor((speed * 3600) * harga).toLocaleString('id-ID'); 
-      document.getElementById('resHariIdr').innerText = "Rp " + Math.floor(perHari * harga).toLocaleString('id-ID'); 
-      document.getElementById('resMingguIdr').innerText = "Rp " + Math.floor((perHari * 7) * harga).toLocaleString('id-ID'); 
-      document.getElementById('resBulanIdr').innerText = "Rp " + Math.floor((perHari * 30) * harga).toLocaleString('id-ID');
-      
-      document.getElementById('lblDurasi').innerText = durasiHari; 
-      document.getElementById('resTotalVrsc').innerText = formatVrscPintar(totalVrsc); 
-      document.getElementById('resTotalRp').innerText = "Rp " + totalRp.toLocaleString('id-ID');
-      
-      let roiEl = document.getElementById('resRoi'); 
-      if (nominal > 0) { 
-          roiEl.innerHTML = profitRp >= 0 ? `<span style="color:#4ade80;"><i class="fa-solid fa-arrow-trend-up"></i> + Rp ${profitRp.toLocaleString('id-ID')} (${roiPersen}%)</span>` : `<span style="color:#f87171;"><i class="fa-solid fa-arrow-trend-down"></i> - Rp ${Math.abs(profitRp).toLocaleString('id-ID')} (${roiPersen}%)</span>`; 
-      } else { 
-          roiEl.innerHTML = "-"; 
-      }
+        let perDetik = speed;
+        let perJam = speed * 3600;
+        let perHari = speed * 86400;
+        let perMinggu = perHari * 7;
+        let perBulan = perHari * 30;
+        let totalVrsc = perHari * durasiHari;
+        let totalRp = Math.round(totalVrsc * harga);
+        let profitRp = totalRp - nominal;
+        let roiPersen = nominal > 0 ? ((profitRp / nominal) * 100).toFixed(2) : 0;
+
+        let elPrev = document.getElementById('previewSpeedHash');
+        if (elPrev) {
+            elPrev.innerText = speed > 0 ? (formatHashrateCIS(speed) + " (~" + formatVrscPintar(perHari) + " VRSC/hr)") : "0 H/s (~0 VRSC/hr)";
+        }
+
+        let elDetik = document.getElementById('resDetik');
+        let elDetikIdr = document.getElementById('resDetikIdr');
+        if (elDetik) elDetik.innerText = (perDetik > 0 ? Number(perDetik).toFixed(10).replace(/\.?0+$/, "") : "0") + " VRSC";
+        if (elDetikIdr) elDetikIdr.innerText = formatRupiahPresisi(perDetik * harga);
+
+        document.getElementById('resJam').innerText = formatVrscPintar(perJam) + " VRSC";
+        document.getElementById('resHari').innerText = formatVrscPintar(perHari) + " VRSC";
+        document.getElementById('resMinggu').innerText = formatVrscPintar(perMinggu) + " VRSC";
+        document.getElementById('resBulan').innerText = formatVrscPintar(perBulan) + " VRSC";
+
+        document.getElementById('resJamIdr').innerText = formatRupiahPresisi(perJam * harga);
+        document.getElementById('resHariIdr').innerText = formatRupiahPresisi(perHari * harga);
+        document.getElementById('resMingguIdr').innerText = formatRupiahPresisi(perMinggu * harga);
+        document.getElementById('resBulanIdr').innerText = formatRupiahPresisi(perBulan * harga);
+
+        document.getElementById('lblDurasi').innerText = durasiHari;
+        document.getElementById('resTotalVrsc').innerText = formatVrscPintar(totalVrsc);
+        document.getElementById('resTotalRp').innerText = "Rp " + totalRp.toLocaleString('id-ID');
+
+        let roiEl = document.getElementById('resRoi');
+        if (nominal > 0) {
+            roiEl.innerHTML = profitRp >= 0
+                ? `<span style="color:#4ade80;"><i class="fa-solid fa-arrow-trend-up"></i> + Rp ${profitRp.toLocaleString('id-ID')} (${roiPersen}%)</span>`
+                : `<span style="color:#f87171;"><i class="fa-solid fa-arrow-trend-down"></i> - Rp ${Math.abs(profitRp).toLocaleString('id-ID')} (${roiPersen}%)</span>`;
+        } else {
+            roiEl.innerHTML = "-";
+        }
+    };
+
+    window.terapkanTargetProfit = function() {
+        let speed = window.parseSpeedInput(document.getElementById('setSpeed').value);
+        let harga = getFloatVal('setHarga');
+        let durasiHari = parseInt(document.getElementById('setHari').value) || 30;
+        let targetPersen = parseFloat(document.getElementById('inpTargetRoiPersen').value);
+        if (speed <= 0 || harga <= 0) return alert("Pilih paket atau isi Speed dan Harga VRSC terlebih dahulu!");
+        if (isNaN(targetPersen) || targetPersen < 0) return alert("Target profit (%) tidak valid!");
+
+        let totalRp = speed * 86400 * durasiHari * harga;
+        let saranMurni = totalRp / (1 + (targetPersen / 100));
+        let saranKelipatan = Math.max(10000, Math.round(saranMurni / 10000) * 10000);
+
+        document.getElementById('setNominal').value = saranKelipatan;
+        prevNominal = saranKelipatan;
+        window.hitungKalkulator();
+
+        let infoEl = document.getElementById('infoSaranHargaToken');
+        if (infoEl) {
+            infoEl.innerHTML = `<span style='color:#4ade80;'>Hitungan ideal: <b>Rp ${Math.round(saranMurni).toLocaleString('id-ID')}</b> → dibulatkan kelipatan token: <b style='color:#fbbf24;'>Rp ${saranKelipatan.toLocaleString('id-ID')}</b></span>`;
+        }
+    };
+
+    window.muatPaketKeKalkulator = function(paketId) {
+        if (!paketId) { window.batalEditPaket(); return; }
+        let p = (window.cachedPaketList || []).find(x => x.id === paketId);
+        if (!p) return;
+
+        let nominalNum = Number(p.nominal) || 0;
+        let speedNum = Number(p.speed) || 0;
+        let durasiNum = parseInt(p.durasi_hari) || 30;
+
+        document.getElementById('editPaketId').value = p.id;
+        document.getElementById('editPaketNominalLama').value = nominalNum;
+        document.getElementById('selEvaluasiPaket').value = p.id;
+        document.getElementById('setNominal').value = nominalNum;
+        document.getElementById('setSpeed').value = speedNum.toFixed(10).replace(/\.?0+$/, "");
+        document.getElementById('setHari').value = durasiNum;
+        if (globalVrscPriceIdr > 0) document.getElementById('setHarga').value = globalVrscPriceIdr;
+
+        prevNominal = nominalNum;
+        document.getElementById('badgeModeEditPaket').style.display = 'block';
+        document.getElementById('btnSimpanPaket').style.display = 'none';
+        document.getElementById('wrapBtnUpdatePaket').style.display = 'block';
+
+        let acc = document.getElementById('accKalkulatorPaket');
+        if (acc && !acc.classList.contains('active')) acc.classList.add('active');
+        if (acc) acc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        window.hitungKalkulator();
+        window.showToast(`Paket Rp ${nominalNum.toLocaleString('id-ID')} dimuat ke Kalkulator!`);
+    };
+
+    window.batalEditPaket = function() {
+        document.getElementById('editPaketId').value = "";
+        document.getElementById('editPaketNominalLama').value = "0";
+        let sel = document.getElementById('selEvaluasiPaket'); if (sel) sel.value = "";
+        document.getElementById('setNominal').value = "";
+        document.getElementById('setSpeed').value = "";
+        document.getElementById('setHari').value = "30";
+        document.getElementById('badgeModeEditPaket').style.display = 'none';
+        document.getElementById('btnSimpanPaket').style.display = 'block';
+        document.getElementById('wrapBtnUpdatePaket').style.display = 'none';
+        let infoEl = document.getElementById('infoSaranHargaToken');
+        if (infoEl) infoEl.innerText = "Atur target profit (%) untuk menghitung ulang harga jual token ideal saat harga VRSC naik/turun.";
+        prevNominal = 0;
+        window.hitungKalkulator();
+    };
+
+    window.updatePaketDatabase = async function() {
+        const paketId = document.getElementById('editPaketId').value;
+        const nominalLama = Number(document.getElementById('editPaketNominalLama').value) || 0;
+        const nominalBaru = Math.round(getFloatVal('setNominal'));
+        const speedBaru = window.parseSpeedInput(document.getElementById('setSpeed').value);
+        const durasiBaru = parseInt(document.getElementById('setHari').value) || 30;
+        const syncMarket = document.getElementById('chkSyncMarketPrice') && document.getElementById('chkSyncMarketPrice').checked;
+
+        if (!paketId) return alert("Pilih paket yang ingin diupdate terlebih dahulu!");
+        if (nominalBaru <= 0 || speedBaru <= 0 || durasiBaru <= 0) return alert("Nilai Nominal, Speed, dan Durasi harus lebih dari 0!");
+
+        const PIN_MASTER = "2026";
+        let pinInput = prompt("🔒 OTORISASI MASTER:\nMasukkan 4-Digit PIN Master untuk memperbarui harga/paket ini:");
+        if (pinInput === null) return;
+        if (pinInput.trim() !== PIN_MASTER) return alert("❌ AKSES DITOLAK: PIN Otorisasi Salah!");
+
+        const btn = document.getElementById('btnUpdatePaket');
+        btn.disabled = true;
+        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENYIMPAN...";
+
+        try {
+            await updateDoc(doc(db, "Config_Mining", paketId), {
+                nominal: nominalBaru,
+                speed: speedBaru,
+                durasi_hari: durasiBaru,
+                diperbarui_pada: serverTimestamp()
+            });
+
+            if (syncMarket && nominalLama > 0) {
+                const snapMp = await getDocs(query(collection(db, "Config_Marketplace"), where("jenis", "==", "MINING"), where("modal", "==", nominalLama)));
+                for (const d of snapMp.docs) {
+                    let lama = d.data();
+                    let selisihJual = (Number(lama.jual) || nominalLama) - nominalLama;
+                    await updateDoc(doc(db, "Config_Marketplace", d.id), {
+                        modal: nominalBaru,
+                        jual: nominalBaru + Math.max(0, selisihJual)
+                    });
+                }
+                window.loadMarketPrice();
+            }
+
+            window.showToast(`Paket & Nilai Token diperbarui ke Rp ${nominalBaru.toLocaleString('id-ID')}!`);
+            window.batalEditPaket();
+            window.loadPaket();
+        } catch (e) {
+            alert("Gagal memperbarui paket: " + e.message);
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = "<i class='fa-solid fa-lock'></i> Update Harga & Paket (PIN)";
     };
 	
     window.toggleAccordion = function(headerElement) {
@@ -2449,24 +2685,29 @@
 
     window.loadPaket = async () => {
         const tbody = document.getElementById('tblPaket');
+        const selEval = document.getElementById('selEvaluasiPaket');
         if (!tbody) return;
         tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat daftar paket...</td></tr>";
 
         try {
             const snap = await getDocs(collection(db, "Config_Mining"));
             if (snap.empty) {
+                window.cachedPaketList = [];
+                if (selEval) selEval.innerHTML = "<option value=''>-- Belum Ada Paket Aktif --</option>";
                 tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8;'>Belum ada paket di database.</td></tr>";
                 return;
             }
 
             let listPaket = [];
-            snap.forEach(d => {
-                listPaket.push({ id: d.id, ...d.data() });
-            });
+            snap.forEach(d => { listPaket.push({ id: d.id, ...d.data() }); });
             listPaket.sort((a, b) => (Number(a.nominal) || 0) - (Number(b.nominal) || 0));
+            window.cachedPaketList = listPaket;
 
+            let optHtml = "<option value=''>-- Buat Paket Baru / Pilih Paket Aktif --</option>";
             let html = "";
             let no = 1;
+            let hargaLive = globalVrscPriceIdr || getFloatVal('setHarga') || 0;
+
             listPaket.forEach(p => {
                 let nominalNum = Number(p.nominal) || 0;
                 let speedNum = Number(p.speed) || 0;
@@ -2474,19 +2715,31 @@
                 let waktu = formatTanggalJam(p.dibuat_pada);
                 let hashTampil = formatHashrateCIS(speedNum);
                 let yieldHarian = formatVrscPintar(speedNum * 86400);
+                let estBulananRp = Math.round(speedNum * 86400 * durasiNum * hargaLive);
+                let roiPersen = nominalNum > 0 ? (((estBulananRp - nominalNum) / nominalNum) * 100).toFixed(1) : "0.0";
+                let roiColor = estBulananRp >= nominalNum ? "#4ade80" : "#f87171";
+
+                optHtml += `<option value='${p.id}'>Rp ${nominalNum.toLocaleString('id-ID')} • ${hashTampil} (${durasiNum} Hr)</option>`;
 
                 html += `<tr>
                     <td style='text-align:center; font-weight:bold;'>${no++}</td>
                     <td style='font-size:0.75rem; color:#94a3b8;'>${waktu}</td>
-                    <td><b>Rp ${nominalNum.toLocaleString('id-ID')}</b></td>
+                    <td>
+                        <b>Rp ${nominalNum.toLocaleString('id-ID')}</b><br/>
+                        <span style='font-size:0.7rem; color:${roiColor}; font-weight:bold;'>Live ${durasiNum}hr: Rp ${estBulananRp.toLocaleString('id-ID')} (${roiPersen}%)</span>
+                    </td>
                     <td>
                         <span style='color:#38bdf8; font-family:Orbitron; font-weight:900;'>${hashTampil}</span><br/>
                         <span style='font-size:0.75rem; color:#4ade80;'>~ ${yieldHarian} VRSC/hari</span> <span style='font-size:0.7rem; color:#94a3b8;'>(${durasiNum} Hari)</span>
                     </td>
-                    <td><button class='action-btn btn-del' onclick='window.delPaket("${p.id}")'><i class='fa-solid fa-trash'></i></button></td>
+                    <td style='white-space:nowrap;'>
+                        <button class='action-btn btn-edit' onclick='window.muatPaketKeKalkulator("${p.id}")' title='Hitung / Ubah Harga Paket'><i class='fa-solid fa-calculator'></i> Hitung</button>
+                        <button class='action-btn btn-del' onclick='window.delPaket("${p.id}")' title='Hapus Paket'><i class='fa-solid fa-trash'></i></button>
+                    </td>
                 </tr>`;
             });
 
+            if (selEval) selEval.innerHTML = optHtml;
             tbody.innerHTML = html;
         } catch (e) {
             console.error("Gagal load Config_Mining:", e);
@@ -2495,8 +2748,8 @@
     };
 
     document.getElementById('btnSimpanPaket').addEventListener('click', async () => { 
-        const n = getFloatVal('setNominal'); 
-        const s = getFloatVal('setSpeed'); 
+        const n = Math.round(getFloatVal('setNominal')); 
+        const s = window.parseSpeedInput(document.getElementById('setSpeed').value); 
         const h = parseInt(document.getElementById('setHari').value); 
         if(!n || !s || !h) { alert("Isi form Nominal, Speed, dan Durasi!"); return; } 
         
@@ -2518,7 +2771,7 @@
             alert("Gagal menyimpan paket.");
         }
         
-        btn.innerHTML = "<i class='fa-solid fa-cloud-arrow-up'></i> Simpan Paket ke Database"; 
+        btn.innerHTML = "<i class='fa-solid fa-cloud-arrow-up'></i> Simpan Paket Baru ke Database"; 
         btn.disabled = false;
     });
 
