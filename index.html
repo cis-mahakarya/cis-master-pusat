@@ -1418,6 +1418,7 @@
     <div class='form-group' style='flex:1;'><label style='color:#f59e0b;'><i class='fa-solid fa-star'></i> Status/Role Akun</label><select id='editInpRole' class='input-dark' style='border-color:#f59e0b; color:#fbbf24; font-weight:bold;'><option value='MEMBER'>Member Biasa</option><option value='TIM 1'>Ketua Tim 1</option><option value='TIM 2'>Ketua Tim 2</option><option value='TIM 3'>Ketua Tim 3</option><option value='TIM 4'>Ketua Tim 4</option><option value='TIM 5'>Ketua Tim 5</option><option value='TIM 6'>Ketua Tim 6</option></select></div>
 </div><hr style='border:1px dashed #334155; margin:15px 0;'/><h4 style='margin-top:0; color:#f59e0b;'><i class='fa-solid fa-wallet'></i> Edit Saldo &amp; Mesin (Dewa)</h4><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label style='color:#fbbf24;'>Saldo VRSC</label><input class='input-dark no-icon' id='editInpSaldoVrsc' style='border-color:#fbbf24;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#4ade80;'>Saldo IDR Dompet</label><input class='input-dark no-icon' id='editInpSaldoRp' style='border-color:#4ade80;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#10b981;'><i class="fa-brands fa-usdt"></i> Saldo USDT (PPOB)</label><input class='input-dark no-icon' id='editInpSaldoPpob' style='border-color:#10b981;' type='text' placeholder='Contoh: 15.5'></div></div><div style='display:flex; gap:10px;'>
     <div class='form-group' style='flex:1;'><label style='color:#38bdf8;'>Speed Hash (V/s)</label><input class='input-dark no-icon' id='editInpSpeed' style='border-color:#38bdf8;' type='text'></div>
+    <div class='form-group' style='flex:1;'><label style='color:#e84393;'><i class='fa-solid fa-cart-shopping'></i> Total Beli Mesin (Rp)</label><input class='input-dark no-icon' id='editInpTotalBeli' style='border-color:#e84393;' type='text' placeholder='Contoh: 1000000'></div>
 </div>
 <div style='display:flex; gap:10px;'>
     <div class='form-group' style='flex:1;'><label style='color:#2ecc71;'><i class="fa-regular fa-calendar-check"></i> Exp Akun (Tanggal)</label><input class='input-dark no-icon' id='editInpExp' style='border-color:#2ecc71;' type='datetime-local'></div>
@@ -2120,6 +2121,15 @@
             
             document.getElementById('editInpSaldoRp').value = user.saldo_rupiah || 0; 
             document.getElementById('editInpSaldoPpob').value = user.saldo_usdt || 0;
+
+            // AUTO-HEALING & MANIPULASI TOTAL BELANJA
+            let hitungOtomatisBeli = user.total_pembelian_mesin || 0;
+            if (hitungOtomatisBeli === 0 && user.daftar_mesin && user.daftar_mesin.length > 0) {
+                user.daftar_mesin.forEach(m => {
+                    if (m.nominal_beli) hitungOtomatisBeli += Number(m.nominal_beli);
+                });
+            }
+            document.getElementById('editInpTotalBeli').value = hitungOtomatisBeli;
 			
             // MESIN PENERJEMAH: Konversi MiliDetik (MS) ke Format Kalender HTML
             let formatKeKalender = (ms) => {
@@ -2152,7 +2162,8 @@
         const uUpline = document.getElementById('editInpUpline').value.trim(); 
 		const uRole = document.getElementById('editInpRole').value;
         const vrsc = getFloatVal('editInpSaldoVrsc'); 
-        const rp = parseInt(document.getElementById('editInpSaldoRp').value.replace(/\./g, '')) || 0; 
+        const totalBeliDewa = parseInt(document.getElementById('editInpTotalBeli').value.replace(/\./g, '')) || 0;
+		const rp = parseInt(document.getElementById('editInpSaldoRp').value.replace(/\./g, '')) || 0; 
         const usdtPpob = parseFloat(document.getElementById('editInpSaldoPpob').value) || 0; 
         const spd = getFloatVal('editInpSpeed');
         
@@ -2176,12 +2187,13 @@
                     expired_kontrak: expMesin
                 });
             }
-            // Menyimpan semua pembaruan secara terpisah
+            // Menyimpan semua pembaruan secara terpisah (Termasuk Rekor Beli Permanen)
             await updateDoc(doc(db, "Akun_Publik", id), { 
                 username: uUser, email: uEmail, wa: uWa, 
                 password: uPass, tx_pin: uPin, referred_by: uUpline, role: uRole,
                 saldo_vrsc: vrsc, saldo_rupiah: rp, saldo_usdt: usdtPpob, kecepatan_hash: spd, 
-                expired_at: expAkun, daftar_mesin: garasiBaru 
+                expired_at: expAkun, daftar_mesin: garasiBaru,
+                total_pembelian_mesin: totalBeliDewa
             });
             window.showToast("Data Berhasil Disimpan & Garasi Mesin Diupdate!"); 
             document.getElementById('modalEditData').style.display = 'none'; 
