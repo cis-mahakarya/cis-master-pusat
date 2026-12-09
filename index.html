@@ -1339,30 +1339,35 @@
             </div>
         </div>
 
-        <!-- KARTU 3: BEBAN HUTANG VIRTUAL -->
+        <!-- KARTU 3: BEBAN HUTANG VIRTUAL & KEWAJIBAN PPOB/STAKING -->
         <div class='card-panel' style='border-top: 2px solid #a855f7; margin-bottom: 20px;'>
-            <h4 style='margin-top:0; color:#a855f7;'><i class='fa-solid fa-coins'></i> 3. Beban Hutang Virtual (Beredar)</h4>
-            <p style='font-size:0.75rem; color:#94a3b8; margin-bottom:15px;'>Total saldo digital yang dipegang member (potensi bom waktu utilitas PPOB).</p>
+            <h4 style='margin-top:0; color:#a855f7;'><i class='fa-solid fa-coins'></i> 3. Beban Hutang Virtual &amp; Kewajiban PPOB/Staking</h4>
+            <p style='font-size:0.75rem; color:#94a3b8; margin-bottom:15px;'>Memantau saldo digital beredar dan kewajiban tunai nyata (Saldo PPOB + Kontrak Staking aktif).</p>
             
-            <div class='calc-grid' style='grid-template-columns: 1fr 1fr 1fr; margin-bottom:10px; gap:10px;'>
+            <div class='calc-grid' style='grid-template-columns: repeat(2, 1fr); margin-bottom:10px; gap:10px;'>
                 <div class='calc-item'>
                     <div class='calc-title'>SALDO IDR <button onclick='let el=document.getElementById("rincianVirtualIdr"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #38bdf8; color:#38bdf8; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
-                    <div class='calc-val' id='liqBeredarIdr' style='color:#38bdf8; font-size:1.1rem;'>Rp 0</div>
+                    <div class='calc-val' id='liqBeredarIdr' style='color:#38bdf8; font-size:1.05rem;'>Rp 0</div>
                 </div>
                 <div class='calc-item'>
                     <div class='calc-title'>SALDO VRSC <button onclick='let el=document.getElementById("rincianVirtualVrsc"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #fbbf24; color:#fbbf24; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
-                    <div class='calc-val' id='liqBeredarVrsc' style='color:#fbbf24; font-size:1.1rem;'>0.0000</div>
+                    <div class='calc-val' id='liqBeredarVrsc' style='color:#fbbf24; font-size:1.05rem;'>0.0000</div>
                 </div>
                 <div class='calc-item' style='border-color:#10b981; background:rgba(16, 185, 129, 0.1);'>
-                    <div class='calc-title' style='color:#10b981;'>SALDO USDT <button onclick='let el=document.getElementById("rincianVirtualUsdt"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #10b981; color:#10b981; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
-                    <div class='calc-val' id='liqBeredarUsdt' style='color:#10b981; font-size:1.2rem;'>0.00 USDT</div>
+                    <div class='calc-title' style='color:#10b981;'>SALDO PPOB (SIAP PAKAI) <button onclick='let el=document.getElementById("rincianVirtualPpob"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #10b981; color:#10b981; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
+                    <div class='calc-val' id='liqBeredarPpob' style='color:#10b981; font-size:1.05rem;'>Rp 0</div>
+                </div>
+                <div class='calc-item' style='border-color:#facc15; background:rgba(250, 204, 21, 0.08);'>
+                    <div class='calc-title' style='color:#facc15;'>STAKING TERKUNCI <button onclick='let el=document.getElementById("rincianStakingLocked"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #facc15; color:#facc15; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
+                    <div class='calc-val' id='liqStakingLocked' style='color:#facc15; font-size:1.05rem;'>Rp 0</div>
                 </div>
             </div>
             
-            <!-- Rincian Pemegang Saldo Terbesar (Hidden) -->
+            <!-- Rincian Pemegang Saldo & Kontrak Staking (Hidden) -->
             <div id='rincianVirtualIdr' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #38bdf8; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
             <div id='rincianVirtualVrsc' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #fbbf24; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
-            <div id='rincianVirtualUsdt' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #10b981; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
+            <div id='rincianVirtualPpob' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #10b981; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
+            <div id='rincianStakingLocked' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #facc15; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
         </div>
 
         <!-- KARTU 4: SIRKULASI P2P (PAPAN SKOR) -->
@@ -1464,7 +1469,7 @@
     <div class='form-group' style='flex:1;'><label>Password</label><input class='input-dark no-icon' id='editInpPass' type='text'></div>
     <div class='form-group' style='flex:1;'><label>PIN Transaksi</label><input class='input-dark no-icon' id='editInpPin' type='text' maxlength='6'></div>
     <div class='form-group' style='flex:1;'><label style='color:#f59e0b;'><i class='fa-solid fa-star'></i> Status/Role Akun</label><select id='editInpRole' class='input-dark' style='border-color:#f59e0b; color:#fbbf24; font-weight:bold;'><option value='MEMBER'>Member Biasa</option><option value='TIM 1'>Ketua Tim 1</option><option value='TIM 2'>Ketua Tim 2</option><option value='TIM 3'>Ketua Tim 3</option><option value='TIM 4'>Ketua Tim 4</option><option value='TIM 5'>Ketua Tim 5</option><option value='TIM 6'>Ketua Tim 6</option></select></div>
-</div><hr style='border:1px dashed #334155; margin:15px 0;'/><h4 style='margin-top:0; color:#f59e0b;'><i class='fa-solid fa-wallet'></i> Edit Saldo &amp; Mesin (Dewa)</h4><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label style='color:#fbbf24;'>Saldo VRSC</label><input class='input-dark no-icon' id='editInpSaldoVrsc' style='border-color:#fbbf24;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#4ade80;'>Saldo IDR Dompet</label><input class='input-dark no-icon' id='editInpSaldoRp' style='border-color:#4ade80;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#10b981;'><i class="fa-brands fa-usdt"></i> Saldo USDT (PPOB)</label><input class='input-dark no-icon' id='editInpSaldoPpob' style='border-color:#10b981;' type='text' placeholder='Contoh: 15.5'></div></div><div style='display:flex; gap:10px;'>
+</div><hr style='border:1px dashed #334155; margin:15px 0;'/><h4 style='margin-top:0; color:#f59e0b;'><i class='fa-solid fa-wallet'></i> Edit Saldo &amp; Mesin (Dewa)</h4><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label style='color:#fbbf24;'>Saldo VRSC</label><input class='input-dark no-icon' id='editInpSaldoVrsc' style='border-color:#fbbf24;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#4ade80;'>Saldo IDR Dompet</label><input class='input-dark no-icon' id='editInpSaldoRp' style='border-color:#4ade80;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#10b981;'><i class="fa-solid fa-bolt"></i> Saldo PPOB (Rp)</label><input class='input-dark no-icon' id='editInpSaldoPpob' style='border-color:#10b981;' type='text' placeholder='Contoh: 100000'></div></div><div style='display:flex; gap:10px;'>
     <div class='form-group' style='flex:1;'><label style='color:#38bdf8;'>Speed Hash (V/s)</label><input class='input-dark no-icon' id='editInpSpeed' style='border-color:#38bdf8;' type='text'></div>
     <div class='form-group' style='flex:1;'><label style='color:#e84393;'><i class='fa-solid fa-cart-shopping'></i> Total Beli Mesin (Rp)</label><input class='input-dark no-icon' id='editInpTotalBeli' style='border-color:#e84393;' type='text' placeholder='Contoh: 1000000'></div>
 </div>
@@ -2168,7 +2173,7 @@
             document.getElementById('editInpSpeed').value = Number(user.kecepatan_hash || 0).toFixed(10).replace(/\.?0+$/, "") || "0"; 
             
             document.getElementById('editInpSaldoRp').value = user.saldo_rupiah || 0; 
-            document.getElementById('editInpSaldoPpob').value = user.saldo_usdt || 0;
+            document.getElementById('editInpSaldoPpob').value = user.saldo_ppob || 0;
 
             // AUTO-HEALING & MANIPULASI TOTAL BELANJA
             let hitungOtomatisBeli = user.total_pembelian_mesin || 0;
@@ -2239,7 +2244,7 @@
             await updateDoc(doc(db, "Akun_Publik", id), { 
                 username: uUser, email: uEmail, wa: uWa, 
                 password: uPass, tx_pin: uPin, referred_by: uUpline, role: uRole,
-                saldo_vrsc: vrsc, saldo_rupiah: rp, saldo_usdt: usdtPpob, kecepatan_hash: spd, 
+                saldo_vrsc: vrsc, saldo_rupiah: rp, saldo_ppob: saldoPpobBaru, kecepatan_hash: spd,
                 expired_at: expAkun, daftar_mesin: garasiBaru,
                 total_pembelian_mesin: totalBeliDewa
             });
@@ -4263,7 +4268,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             let d = window.dataAuditKasStaking;
             let profitOwnerRp = Math.floor(d.p2pMaster * (pProfitOwner / 100));
             let basisKasCadangan = Math.max(d.p2pMaster * (pCadanganP2p / 100), d.setoranLunas * (pCadanganSetor / 100));
-            let totalBeban = d.bebanPpob + d.modalStaking;
+            let totalBeban = d.modalStaking + Math.max(d.bebanPpob, d.stakingCair || 0);
             let surplusKas = Math.max(0, Math.floor(basisKasCadangan - totalBeban));
 
             let elOwner = document.getElementById('simProfitOwnerRp');
@@ -4321,14 +4326,20 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 });
 
                 let totalStaking = 0;
-                const snapStk = await getDocs(query(collection(db, "Data_Staking"), where("status", "==", "LOCKED")));
-                snapStk.forEach(docSnap => { totalStaking += Number(docSnap.data().modal_idr || 0); });
+                let totalStakingCair = 0;
+                const snapStk = await getDocs(collection(db, "Data_Staking"));
+                snapStk.forEach(docSnap => {
+                    let sData = docSnap.data();
+                    if (sData.status === "LOCKED") totalStaking += Number(sData.modal_idr || 0);
+                    else if (sData.status === "CAIR") totalStakingCair += Number(sData.nilai_cair_idr || sData.modal_idr || 0);
+                });
 
                 window.dataAuditKasStaking = {
                     p2pMaster: totalP2pMaster,
                     setoranLunas: totalSetor,
                     bebanPpob: totalPpob,
-                    modalStaking: totalStaking
+                    modalStaking: totalStaking,
+                    stakingCair: totalStakingCair
                 };
                 window.hitungSimulasiKasStakingMaster();
             } catch(e) { console.log("Gagal memuat config Staking:", e); }
@@ -4464,10 +4475,11 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
 
             try {
                 let inflowPusat = 0; let outflowWd = 0; let outflowPpob = 0;
-                let saldoIdrBeredar = 0; let saldoVrscBeredar = 0; let saldoUsdtBeredar = 0; let totalP2p = 0;
+                let saldoIdrBeredar = 0; let saldoVrscBeredar = 0; let saldoPpobBeredar = 0;
+                let totalStakingLocked = 0; let totalP2p = 0;
                 
                 let htmlInflow = ""; let htmlOutflow = "";
-                let htmlIdr = ""; let htmlVrsc = ""; let htmlUsdt = "";
+                let htmlIdr = ""; let htmlVrsc = ""; let htmlPpob = ""; let htmlStaking = "";
 
                 // 1. Hitung Inflow Nyata & Outflow WD
                 const snapMutasi = await getDocs(collection(db, "Mutasi_Pusat"));
@@ -4476,18 +4488,18 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                     let tglStr = x.waktu ? new Date(x.waktu.seconds * 1000).toLocaleDateString('id-ID') : '-';
                     
                     if(x.jenis === "IN_FIAT") {
-                        inflowPusat += x.nominal;
+                        inflowPusat += (Number(x.nominal) || 0);
                         htmlInflow += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
                             <div style="flex:1;"><b style="color:#e2e8f0;">${x.deskripsi}</b><br><span style="font-size:0.6rem; color:#64748b;">${tglStr}</span></div>
-                            <div style="text-align:right;"><b style="color:#4ade80;">Rp ${x.nominal.toLocaleString('id-ID')}</b><br>
+                            <div style="text-align:right;"><b style="color:#4ade80;">Rp ${(Number(x.nominal) || 0).toLocaleString('id-ID')}</b><br>
                             <button onclick='window.hapusMutasiLikuiditas("${d.id}", "Mutasi_Pusat")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-trash"></i> Hapus</button></div>
                         </div>`;
                     }
                     if(x.jenis === "OUT") {
-                        outflowWd += x.nominal;
+                        outflowWd += (Number(x.nominal) || 0);
                         htmlOutflow += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
                             <div style="flex:1;"><b style="color:#e2e8f0;">${x.deskripsi}</b><br><span style="font-size:0.6rem; color:#64748b;">${tglStr}</span></div>
-                            <div style="text-align:right;"><b style="color:#ef4444;">Rp ${x.nominal.toLocaleString('id-ID')}</b><br>
+                            <div style="text-align:right;"><b style="color:#ef4444;">Rp ${(Number(x.nominal) || 0).toLocaleString('id-ID')}</b><br>
                             <button onclick='window.hapusMutasiLikuiditas("${d.id}", "Mutasi_Pusat")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-trash"></i> Hapus</button></div>
                         </div>`;
                     }
@@ -4498,7 +4510,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 snapPpob.forEach(d => {
                     let x = d.data();
                     let tglStr = x.waktu ? new Date(x.waktu.seconds * 1000).toLocaleDateString('id-ID') : '-';
-                    let nom = x.harga_bayar || x.harga_jual || x.harga_asli || 0;
+                    let nom = Number(x.harga_bayar || x.harga_jual || x.harga_asli || 0);
                     outflowPpob += nom;
                     htmlOutflow += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
                         <div style="flex:1;"><b style="color:#e2e8f0;">PPOB: ${x.username} (${x.jenis})</b><br><span style="font-size:0.6rem; color:#64748b;">${tglStr}</span></div>
@@ -4507,28 +4519,42 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                     </div>`;
                 });
 
-                // 3. Hitung Beban Hutang Beredar (Cari Member Pemegang Saldo Terbesar)
+                // 3. Hitung Beban Hutang Beredar (IDR, VRSC, dan Saldo PPOB Asli)
                 const snapUsers = await getDocs(collection(db, "Akun_Publik"));
-                let arrIdr = []; let arrVrsc = []; let arrUsdt = [];
+                let arrIdr = []; let arrVrsc = []; let arrPpob = [];
 
                 snapUsers.forEach(d => {
                     let u = d.data();
                     if (u.role !== "MASTER" && u.username !== "CIS01" && u.username !== "Pusat") {
-                        let tIdr = (u.saldo_rupiah || 0) + (u.saldo_rupiah_master || 0);
-                        let tVrsc = (u.saldo_vrsc || 0) + (u.saldo_vrsc_master || 0);
-                        let tUsdt = (u.saldo_usdt || 0); // DOMPET USDT BARU
+                        let tIdr = (Number(u.saldo_rupiah) || 0) + (Number(u.saldo_rupiah_master) || 0);
+                        let tVrsc = (Number(u.saldo_vrsc) || 0) + (Number(u.saldo_vrsc_master) || 0);
+                        let tPpob = Number(u.saldo_ppob) || 0;
                         
                         saldoIdrBeredar += tIdr;
                         saldoVrscBeredar += tVrsc;
-                        saldoUsdtBeredar += tUsdt;
+                        saldoPpobBeredar += tPpob;
 
                         if (tIdr > 0) arrIdr.push({id: d.id, user: u.username || u.email, val: tIdr});
                         if (tVrsc > 0) arrVrsc.push({id: d.id, user: u.username || u.email, val: tVrsc});
-                        if (tUsdt > 0) arrUsdt.push({id: d.id, user: u.username || u.email, val: tUsdt});
+                        if (tPpob > 0) arrPpob.push({id: d.id, user: u.username || u.email, val: tPpob});
                     }
                 });
 
-                // Rendering Papan Peringkat "Hutang Virtual"
+                // 3B. Hitung Kontrak Staking Aktif (LOCKED)
+                const snapStk = await getDocs(query(collection(db, "Data_Staking"), where("status", "==", "LOCKED")));
+                let arrStk = [];
+                snapStk.forEach(d => {
+                    let s = d.data();
+                    let mod = Number(s.modal_idr) || 0;
+                    totalStakingLocked += mod;
+                    arrStk.push({
+                        id: d.id,
+                        user: s.username || s.email || '-',
+                        val: mod,
+                        cair: s.waktu_cair_ms ? new Date(s.waktu_cair_ms).toLocaleDateString('id-ID') : '-'
+                    });
+                });
+
                 arrIdr.sort((a,b) => b.val - a.val); 
                 arrIdr.forEach(u => {
                     htmlIdr += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
@@ -4551,13 +4577,24 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                     </div>`;
                 });
 
-                arrUsdt.sort((a,b) => b.val - a.val);
-                arrUsdt.forEach(u => {
-                    htmlUsdt += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
+                arrPpob.sort((a,b) => b.val - a.val);
+                arrPpob.forEach(u => {
+                    htmlPpob += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
                         <span style="color:#e2e8f0; font-size:0.75rem;">${u.user}</span>
                         <div style="text-align:right;">
-                            <b style="color:#10b981;">${u.val.toFixed(2)} USDT</b><br>
-                            <button onclick='window.resetSaldoVirtual("${u.id}", "USDT")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-eraser"></i> Nol-kan</button>
+                            <b style="color:#10b981;">Rp ${u.val.toLocaleString('id-ID')}</b><br>
+                            <button onclick='window.resetSaldoVirtual("${u.id}", "PPOB")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-eraser"></i> Nol-kan</button>
+                        </div>
+                    </div>`;
+                });
+
+                arrStk.sort((a,b) => b.val - a.val);
+                arrStk.forEach(s => {
+                    htmlStaking += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
+                        <div><b style="color:#e2e8f0; font-size:0.75rem;">${s.user}</b><br><span style="font-size:0.6rem; color:#94a3b8;">Cair: ${s.cair}</span></div>
+                        <div style="text-align:right;">
+                            <b style="color:#facc15;">Rp ${s.val.toLocaleString('id-ID')}</b><br>
+                            <button onclick='window.hapusMutasiLikuiditas("${s.id}", "Data_Staking")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-trash"></i> Hapus</button>
                         </div>
                     </div>`;
                 });
@@ -4565,42 +4602,45 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 // 4. Hitung Sirkulasi P2P
                 const snapP2p = await getDocs(query(collection(db, "P2P_Order"), where("status", "==", "SELESAI")));
                 snapP2p.forEach(d => {
-                    totalP2p += (d.data().total_bayar_rp || d.data().total_harga || 0);
+                    totalP2p += Number(d.data().total_bayar_rp || d.data().total_harga || 0);
                 });
 
                 // --- RENDER KE UI ---
                 let totalOutflow = outflowWd + outflowPpob;
                 let selisih = inflowPusat - totalOutflow;
+                let totalKewajibanTunai = saldoPpobBeredar + totalStakingLocked;
 
                 document.getElementById('liqInflow').innerText = "Rp " + inflowPusat.toLocaleString('id-ID');
                 document.getElementById('liqOutflow').innerText = "Rp " + totalOutflow.toLocaleString('id-ID');
                 document.getElementById('liqBeredarIdr').innerText = "Rp " + saldoIdrBeredar.toLocaleString('id-ID');
                 document.getElementById('liqBeredarVrsc').innerText = saldoVrscBeredar.toFixed(4);
-                document.getElementById('liqBeredarUsdt').innerText = saldoUsdtBeredar.toFixed(2) + " USDT";
+                if (document.getElementById('liqBeredarPpob')) document.getElementById('liqBeredarPpob').innerText = "Rp " + saldoPpobBeredar.toLocaleString('id-ID');
+                if (document.getElementById('liqStakingLocked')) document.getElementById('liqStakingLocked').innerText = "Rp " + totalStakingLocked.toLocaleString('id-ID');
                 document.getElementById('liqTotalP2p').innerText = "Rp " + totalP2p.toLocaleString('id-ID');
 
                 document.getElementById('rincianInflow').innerHTML = htmlInflow || "<div style='text-align:center; color:#64748b;'>Belum ada riwayat.</div>";
                 document.getElementById('rincianOutflow').innerHTML = htmlOutflow || "<div style='text-align:center; color:#64748b;'>Belum ada riwayat.</div>";
                 document.getElementById('rincianVirtualIdr').innerHTML = htmlIdr || "<div style='text-align:center; color:#64748b;'>Bersih.</div>";
                 document.getElementById('rincianVirtualVrsc').innerHTML = htmlVrsc || "<div style='text-align:center; color:#64748b;'>Bersih.</div>";
-                document.getElementById('rincianVirtualUsdt').innerHTML = htmlUsdt || "<div style='text-align:center; color:#64748b;'>Belum ada USDT beredar.</div>";
+                if (document.getElementById('rincianVirtualPpob')) document.getElementById('rincianVirtualPpob').innerHTML = htmlPpob || "<div style='text-align:center; color:#64748b;'>Belum ada saldo PPOB mengendap.</div>";
+                if (document.getElementById('rincianStakingLocked')) document.getElementById('rincianStakingLocked').innerHTML = htmlStaking || "<div style='text-align:center; color:#64748b;'>Belum ada kontrak Staking terkunci.</div>";
 
                 let sttBox = document.getElementById('liqStatus');
                 let sttPesan = document.getElementById('liqPesan');
                 let cardLatar = sttBox.parentElement;
 
-                if (selisih > (saldoIdrBeredar * 0.3)) {
+                if (selisih >= totalKewajibanTunai && selisih > 0) {
                     sttBox.innerText = "SISTEM SEHAT";
                     sttBox.style.color = "#4ade80"; cardLatar.style.borderColor = "#4ade80";
-                    sttPesan.innerText = `Surplus Cadangan: Rp ${selisih.toLocaleString('id-ID')} (Aman)`;
+                    sttPesan.innerText = `Kas Bersih: Rp ${selisih.toLocaleString('id-ID')} | Kewajiban PPOB+Staking: Rp ${totalKewajibanTunai.toLocaleString('id-ID')} (Aman)`;
                 } else if (selisih >= 0) {
                     sttBox.innerText = "WASPADA (RESIKO TINGGI)";
                     sttBox.style.color = "#fbbf24"; cardLatar.style.borderColor = "#fbbf24";
-                    sttPesan.innerText = `Surplus Tipis: Rp ${selisih.toLocaleString('id-ID')}.`;
+                    sttPesan.innerText = `Kas Bersih: Rp ${selisih.toLocaleString('id-ID')} di bawah kewajiban PPOB+Staking (Rp ${totalKewajibanTunai.toLocaleString('id-ID')}).`;
                 } else {
                     sttBox.innerText = "SISTEM TEKOR (DEFISIT)";
                     sttBox.style.color = "#ef4444"; cardLatar.style.borderColor = "#ef4444";
-                    sttPesan.innerText = `MINUS: Rp ${Math.abs(selisih).toLocaleString('id-ID')}.`;
+                    sttPesan.innerText = `MINUS: Rp ${Math.abs(selisih).toLocaleString('id-ID')} | Kewajiban PPOB+Staking: Rp ${totalKewajibanTunai.toLocaleString('id-ID')}.`;
                 }
 
             } catch(e) { console.error("Gagal Audit:", e); }
@@ -4623,6 +4663,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 let updates = {};
                 if (jenis === "IDR") { updates.saldo_rupiah = 0; updates.saldo_rupiah_master = 0; } 
                 else if (jenis === "VRSC") { updates.saldo_vrsc = 0; updates.saldo_vrsc_master = 0; }
+                else if (jenis === "PPOB") { updates.saldo_ppob = 0; }
                 else if (jenis === "USDT") { updates.saldo_usdt = 0; }
                 
                 await updateDoc(doc(db, "Akun_Publik", userId), updates);
