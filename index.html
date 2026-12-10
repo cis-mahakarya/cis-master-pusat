@@ -443,7 +443,7 @@
         <div class='form-group'>
           <label>Target Penerima (Akun Tim / User):</label>
           <select id='distTim' onchange='if(this.value==="USER"){document.getElementById("inpTargetUserPabrik").style.display="block";}else{document.getElementById("inpTargetUserPabrik").style.display="none";}'>
-            <option value='Tim 1'>Tim 1</option><option value='Tim 2'>Tim 2</option><option value='Tim 3'>Tim 3</option><option value='Tim 4'>Tim 4</option><option value='Tim 5'>Tim 5</option><option value='Tim 6'>Tim 6</option><option value='USER'>👉 KIRIM MANUAL KE USERNAME / EMAIL</option>
+            <option value=''>-- Memuat Daftar Mitra / Tim --</option><option value='USER'>👉 KIRIM MANUAL KE USERNAME / EMAIL</option>
           </select>
           <input class='login-input' id='inpTargetUserPabrik' placeholder='Ketik Username atau Email Penerima' style='display:none; margin-top:10px; border-color:#38bdf8;' type='text'>
         </div>
@@ -878,7 +878,7 @@
         </div>
       </div>
       <div class='card-panel'>
-        <div style='margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;'><div class='form-group' style='margin:0; flex:1;'><label>Pilih Tim untuk Dianalisis:</label><select id='selectTimManager' onchange='loadDataTim()'><option value='Tim 1'>Tim 1</option><option value='Tim 2'>Tim 2</option><option value='Tim 3'>Tim 3</option><option value='Tim 4'>Tim 4</option><option value='Tim 5'>Tim 5</option><option value='Tim 6'>Tim 6</option></select></div><button class='btn-main' onclick='resetDataTim()' style='width:auto; background:#ef4444; font-size:0.75rem;'><i class='fa-solid fa-rotate-left'></i> RESET TIM</button></div>
+        <div style='margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;'><div class='form-group' style='margin:0; flex:1;'><label>Pilih Tim untuk Dianalisis:</label><select id='selectTimManager' onchange='loadDataTim()'><option value=''>-- Memuat Daftar Mitra / Tim --</option></select></div><button class='btn-main' onclick='resetDataTim()' style='width:auto; background:#ef4444; font-size:0.75rem;'><i class='fa-solid fa-rotate-left'></i> RESET TIM</button></div>
         <!-- RADAR AKUNTANSI TIM (SINKRON 100% DENGAN WEB TIM) -->
         <div style='background:#0b0f19; border:1px solid #334155; border-radius:10px; padding:15px; margin-bottom:15px;'>
           
@@ -1301,7 +1301,7 @@
             <hr style='border:1px dashed #334155; margin:15px 0;'/>
             <h5 style='color:#f59e0b; margin:0 0 10px 0;'><i class='fa-solid fa-triangle-exclamation'></i> Catat Manual (Jalur Darurat)</h5>
             <div style='display:flex; gap:10px; margin-bottom:0;'>
-                <select id='inpSetoranTim' class='input-dark' style='flex:1; border-color:#f59e0b;'><option value='Tim 1'>Tim 1</option><option value='Tim 2'>Tim 2</option><option value='Tim 3'>Tim 3</option><option value='Tim 4'>Tim 4</option><option value='Tim 5'>Tim 5</option><option value='Tim 6'>Tim 6</option></select>
+                <select id='inpSetoranTim' class='input-dark' style='flex:1; border-color:#f59e0b;'><option value=''>-- Pilih Mitra / Tim --</option></select>
                 <input type='number' id='inpSetoranNominal' class='input-dark' placeholder='Nominal' style='flex:2; border-color:#f59e0b;'>
                 <button class='btn-main' onclick='window.simpanSetoranTim()' style='flex:1; background:#f59e0b; padding:10px;'><i class='fa-solid fa-plus'></i> TAMBAH</button>
             </div>
@@ -1468,7 +1468,7 @@
     <div class='modal-card' style='max-width: 550px; background:#1e293b; border:1px solid #334155;'><div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;'><h3 style='color:#38bdf8; margin:0;'><i class='fa-solid fa-user-edit'></i> Edit Data Akun Admin / User</h3><i class='fa-solid fa-xmark' onclick='document.getElementById("modalEditData").style.display="none"' style='cursor:pointer; color:#ef4444; font-size:1.2rem;'></i></div><input id='editDocId' type='hidden'><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label>Username</label><input class='input-dark no-icon' id='editInpUser' type='text'></div><div class='form-group' style='flex:1;'><label>Email</label><input class='input-dark no-icon' id='editInpEmail' type='email'></div></div><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label>No WhatsApp</label><input class='input-dark no-icon' id='editInpWa' type='text'></div><div class='form-group' style='flex:1;'><label>Sponsor (Upline)</label><input class='input-dark no-icon' id='editInpUpline' type='text'></div></div><div style='display:flex; gap:10px;'>
     <div class='form-group' style='flex:1;'><label>Password</label><input class='input-dark no-icon' id='editInpPass' type='text'></div>
     <div class='form-group' style='flex:1;'><label>PIN Transaksi</label><input class='input-dark no-icon' id='editInpPin' type='text' maxlength='6'></div>
-    <div class='form-group' style='flex:1;'><label style='color:#f59e0b;'><i class='fa-solid fa-star'></i> Status/Role Akun</label><select id='editInpRole' class='input-dark' style='border-color:#f59e0b; color:#fbbf24; font-weight:bold;'><option value='MEMBER'>Member Biasa</option><option value='TIM 1'>Ketua Tim 1</option><option value='TIM 2'>Ketua Tim 2</option><option value='TIM 3'>Ketua Tim 3</option><option value='TIM 4'>Ketua Tim 4</option><option value='TIM 5'>Ketua Tim 5</option><option value='TIM 6'>Ketua Tim 6</option></select></div>
+    <div class='form-group' style='flex:1;'><label style='color:#f59e0b;'><i class='fa-solid fa-star'></i> Status/Role Akun</label><select id='editInpRole' class='input-dark' style='border-color:#f59e0b; color:#fbbf24; font-weight:bold;'><option value='MEMBER'>Member Biasa</option><option value='TIM'>Mitra / Tim Pusat</option></select></div>
 </div><hr style='border:1px dashed #334155; margin:15px 0;'/><h4 style='margin-top:0; color:#f59e0b;'><i class='fa-solid fa-wallet'></i> Edit Saldo &amp; Mesin (Dewa)</h4><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label style='color:#fbbf24;'>Saldo VRSC</label><input class='input-dark no-icon' id='editInpSaldoVrsc' style='border-color:#fbbf24;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#4ade80;'>Saldo IDR Dompet</label><input class='input-dark no-icon' id='editInpSaldoRp' style='border-color:#4ade80;' type='text'></div><div class='form-group' style='flex:1;'><label style='color:#10b981;'><i class="fa-solid fa-bolt"></i> Saldo PPOB (Rp)</label><input class='input-dark no-icon' id='editInpSaldoPpob' style='border-color:#10b981;' type='text' placeholder='Contoh: 100000'></div></div><div style='display:flex; gap:10px;'>
     <div class='form-group' style='flex:1;'><label style='color:#38bdf8;'>Speed Hash (V/s)</label><input class='input-dark no-icon' id='editInpSpeed' style='border-color:#38bdf8;' type='text'></div>
     <div class='form-group' style='flex:1;'><label style='color:#e84393;'><i class='fa-solid fa-cart-shopping'></i> Total Beli Mesin (Rp)</label><input class='input-dark no-icon' id='editInpTotalBeli' style='border-color:#e84393;' type='text' placeholder='Contoh: 1000000'></div>
@@ -1564,7 +1564,8 @@
         document.getElementById('mainDashboard').style.display = 'none'; document.getElementById(id).style.display = 'flex';
         if(id === 'scr-donasi-admin') window.loadAdminDonasi();
         if(id === 'scr-paket') { window.loadMarketPrice(); window.loadPaket(); }
-		if(id === 'scr-team') { window.loadDataTim(); window.loadConfigBonusTim(); } 
+		if(id === 'scr-pabrik') { window.loadDaftarMitraDropdown(); }
+        if(id === 'scr-team') { window.loadDaftarMitraDropdown(true); window.loadConfigBonusTim(); } 
         if(id === 'scr-approval') window.switchTabWd('pending'); 
         if(id === 'scr-cpanel') window.loadDaftarAdmin();
 		if(id === 'scr-keamanan') { window.loadSecurityConfig(); window.loadThreatLog(); }
@@ -1575,7 +1576,8 @@
         if(id === 'scr-likuiditas') {
             window.loadLikuiditas();
             window.loadRekeningMaster();
-            window.loadRiwayatSetoranMaster();
+            window.loadDaftarMitraDropdown();
+			window.loadRiwayatSetoranMaster();
             if(!window._laporanSetoranAktif) { window._laporanSetoranAktif = true; window.loadLaporanSetoran(); }
         }
         if(id === 'scr-autopromo') window.loadAutoPromo();
@@ -1804,14 +1806,12 @@
                 targetUsernameFinal = foundDoc.data().username || "User"; 
                 targetDocId = foundDoc.id;
             } else {
-                const roleTim = tim.toUpperCase(); 
-                const qTim = query(collection(db, "Akun_Publik"), where("role", "==", roleTim));
-                const resTim = await getDocs(qTim);
-                
-                if(resTim.empty) { alert(`GAGAL: Belum ada akun yang diatur sebagai Ketua ${tim}!`); log.innerText = ""; btn.disabled = false; return; }
+                if(!tim) { alert("Pilih akun Mitra / Tim terlebih dahulu!"); log.innerText = ""; btn.disabled = false; return; }
+                const resTim = await getDocs(query(collection(db, "Akun_Publik"), where("__name__", "==", tim)));
+                if(resTim.empty) { alert("GAGAL: Akun Mitra / Tim tidak ditemukan di database!"); log.innerText = ""; btn.disabled = false; return; }
                 let foundDoc = resTim.docs[0];
                 targetEmail = foundDoc.data().email; 
-                targetUsernameFinal = foundDoc.data().username || tim;
+                targetUsernameFinal = foundDoc.data().username || targetEmail;
                 targetDocId = foundDoc.id;
             }
 
@@ -2189,7 +2189,7 @@
             document.getElementById('editInpPass').value = user.password || ""; 
             document.getElementById('editInpPin').value = user.tx_pin || ""; // Memanggil data PIN
             document.getElementById('editInpUpline').value = user.referred_by || ""; 
-			document.getElementById('editInpRole').value = user.role || "MEMBER";
+			document.getElementById('editInpRole').value = (user.role && String(user.role).toUpperCase().includes("TIM")) ? "TIM" : "MEMBER";
 			
             // Memaksa format angka Kripto agar tidak menggunakan kode "e" (Scientific Notation)
             document.getElementById('editInpSaldoVrsc').value = Number(user.saldo_vrsc || 0).toFixed(10).replace(/\.?0+$/, "") || "0"; 
@@ -3296,239 +3296,296 @@
             btn.innerHTML = oldHtml; btn.disabled = false;
         };
 
-    window.loadDataTim = async () => {
-            const tim = document.getElementById('selectTimManager').value.toUpperCase(); // Contoh: "TIM 1"
-            const tbody = document.getElementById('tblTimDetail');
-            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Mengumpulkan Data Akuntansi Tim...</td></tr>";
-            
-            try {
-                // 1. CARI IDENTITAS KETUA TIM DI DATABASE (BERDASARKAN ROLE)
-                const timSnap = await getDocs(query(collection(db, "Akun_Publik"), where("role", "==", tim)));
-                if(timSnap.empty) {
-                    // RESET SEMUA ANGKA DI LAYAR MENJADI NOL JIKA TIM KOSONG!
-                    document.getElementById('mtHutangLalu').innerText = "Rp 0";
-                    document.getElementById('mtJualBulanIni').innerText = "Rp 0";
-                    document.getElementById('mtHakTim').innerText = "Rp 0";
-                    document.getElementById('mtWajibSetorPusat').innerText = "Rp 0";
-                    document.getElementById('mtTotalTagihan').innerText = "Rp 0";
-                    document.getElementById('mtSudahSetor').innerText = "- Rp 0";
-                    document.getElementById('mtSisaTagihan').innerText = "BELUM ADA USER";
-                    
-                    document.getElementById('timStokAktif').innerText = "0 Lbr (Rp 0)";
-                    document.getElementById('timStokTerpakai').innerText = "0 Lbr (Rp 0)";
+    window.daftarMitraTim = [];
 
-                    tbody.innerHTML = `<tr><td colspan='4' style='text-align:center; color:#f59e0b;'>Anda belum menugaskan user mana pun sebagai Ketua ${tim}.<br/>(Ubah Role user menjadi ${tim} di menu Edit Data).</td></tr>`;
-                    return;
+    window.loadDaftarMitraDropdown = async (autoLoadTim = false) => {
+        try {
+            const snap = await getDocs(collection(db, "Akun_Publik"));
+            let listMitra = [];
+            snap.forEach(d => {
+                let u = d.data();
+                if (u.role && String(u.role).toUpperCase().includes("TIM")) {
+                    listMitra.push({
+                        id: d.id,
+                        username: u.username || u.email || d.id,
+                        email: u.email || "",
+                        role: u.role
+                    });
                 }
-                
-                let timEmail = timSnap.docs[0].data().email;
-                let timUsername = timSnap.docs[0].data().username;
+            });
+            listMitra.sort((a, b) => a.username.localeCompare(b.username));
+            window.daftarMitraTim = listMitra;
 
-                // 2. TARIK PENGATURAN PERSENTASE
-                let persenTim = 30; 
-                const confSnap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "TEAM_BONUS")));
-                if(!confSnap.empty) { persenTim = parseInt(confSnap.docs[0].data().persen_tim) || 30; }
-                let persenPusat = 100 - persenTim;
-
-                document.getElementById('mtPersenTim').innerText = persenTim;
-                document.getElementById('mtPersenPusat').innerText = persenPusat;
-
-                // 3. TARIK SELURUH BUKU BESAR (LEDGER) MILIK TIM INI
-                let allLedger = [];
-
-                // A. P2P Jual
-                const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("penjual", "==", timEmail), where("status", "==", "SELESAI")));
-                snapP2P.forEach(d => {
-                    let o = d.data();
-                    if (o.sumber_dana === "MASTER") {
-                        let wkt = o.waktu_update || o.waktu_order;
-                        let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                        allLedger.push({ waktu: ms, jenis: "JUAL", nominal: o.total_harga || o.total_bayar_rp || 0 });
-                    }
-                });
-
-                // B. Swap Jual (Cetak Token)
-                const snapSwap = await getDocs(query(collection(db, "Request_Withdraw"), where("email_pemohon", "==", timEmail), where("status", "==", "DISETUJUI")));
-                snapSwap.forEach(d => {
-                    let o = d.data();
-                    if (o.sumber_dana === "MASTER") {
-                        let wkt = o.waktu_request;
-                        let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                        allLedger.push({ waktu: ms, jenis: "JUAL", nominal: o.nominal_rupiah || 0 });
-                    }
-                });
-
-                // C. Setoran
-                const snapSetoran = await getDocs(query(collection(db, "Laporan_Setoran"), where("email", "==", timEmail)));
-                snapSetoran.forEach(d => {
-                    let o = d.data();
-                    if (o.status === "DISETUJUI" || o.status === "PENDING") {
-                        let wkt = o.waktu_lapor;
-                        let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                        allLedger.push({ waktu: ms, jenis: "SETOR", nominal: o.nominal || 0 });
-                    }
-                });
-
-                // 4. SUSUN FILTER BULAN (SEPERTI DI WEB PUBLIK)
-                allLedger.sort((a,b) => a.waktu - b.waktu);
-                let monthSet = new Set();
-                let nowD = new Date();
-                let currentMonthKey = nowD.getFullYear() + "-" + String(nowD.getMonth()+1).padStart(2, '0');
-                monthSet.add(currentMonthKey);
-                
-                allLedger.forEach(item => {
-                    if(item.waktu > 0) {
-                        let d = new Date(item.waktu);
-                        let mStr = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2, '0');
-                        item.monthKey = mStr;
-                        monthSet.add(mStr);
-                    }
-                });
-
-                let sortedMonths = Array.from(monthSet).sort((a,b) => b.localeCompare(a));
-                
-                let selFilter = document.getElementById('masterFilterBulanTim');
-                let selectedMonth = selFilter.value || currentMonthKey;
-                let optHtml = "";
-                sortedMonths.forEach(m => {
-                    let [yyyy, mm] = m.split("-");
-                    let mName = new Date(yyyy, parseInt(mm)-1, 1).toLocaleString('id-ID', {month:'long', year:'numeric'});
-                    let isSel = m === selectedMonth ? "selected" : "";
-                    optHtml += `<option value="${m}" ${isSel}>${mName}</option>`;
-                });
-                selFilter.innerHTML = optHtml;
-                selectedMonth = selFilter.value;
-
-                // 5. EKSEKUSI KALKULASI SISA HUTANG (CARRY FORWARD)
-                let hutangLalu = 0; let jualBulanIni = 0; let setorBulanIni = 0;
-                allLedger.forEach(item => {
-                    if (item.monthKey < selectedMonth) {
-                        if (item.jenis === "JUAL") hutangLalu += (item.nominal * (persenPusat / 100));
-                        else if (item.jenis === "SETOR") hutangLalu -= item.nominal;
-                    } else if (item.monthKey === selectedMonth) {
-                        if (item.jenis === "JUAL") jualBulanIni += item.nominal;
-                        else if (item.jenis === "SETOR") setorBulanIni += item.nominal;
-                    }
-                });
-
-                let hakTimBulanIni = jualBulanIni * (persenTim / 100);
-                let wajibSetorBulanIni = jualBulanIni * (persenPusat / 100);
-                let totalTagihan = hutangLalu + wajibSetorBulanIni;
-                let sisaTagihan = totalTagihan - setorBulanIni;
-
-                // TEMBAKKAN HASIL KE LAYAR MASTER PUSAT
-                document.getElementById('mtHutangLalu').innerText = (hutangLalu < 0 ? "- Rp " : "Rp ") + Math.abs(Math.round(hutangLalu)).toLocaleString('id-ID');
-                document.getElementById('mtJualBulanIni').innerText = "Rp " + Math.round(jualBulanIni).toLocaleString('id-ID');
-                document.getElementById('mtHakTim').innerText = "Rp " + Math.round(hakTimBulanIni).toLocaleString('id-ID');
-                document.getElementById('mtWajibSetorPusat').innerText = "Rp " + Math.round(wajibSetorBulanIni).toLocaleString('id-ID');
-                document.getElementById('mtTotalTagihan').innerText = "Rp " + Math.round(totalTagihan).toLocaleString('id-ID');
-                document.getElementById('mtSudahSetor').innerText = "- Rp " + Math.round(setorBulanIni).toLocaleString('id-ID');
-                
-                let lblSisa = document.getElementById('mtSisaTagihan');
-                if(sisaTagihan <= 0) {
-                    lblSisa.innerText = (sisaTagihan < 0 ? "+ Rp " : "Rp ") + Math.abs(Math.round(sisaTagihan)).toLocaleString('id-ID') + (sisaTagihan < 0 ? " (Deposit)" : " (Lunas)");
-                    lblSisa.style.color = "#2ecc71";
+            // 1. Dropdown Manajemen Tim
+            const selTim = document.getElementById('selectTimManager');
+            if (selTim) {
+                const prevVal = selTim.value;
+                if (listMitra.length === 0) {
+                    selTim.innerHTML = "<option value=''>-- Belum Ada Akun Mitra / Tim --</option>";
                 } else {
-                    lblSisa.innerText = "Rp " + Math.round(sisaTagihan).toLocaleString('id-ID');
-                    lblSisa.style.color = "#ef4444";
+                    selTim.innerHTML = listMitra.map(m => `<option value='${m.id}'>${m.username} (${m.email})</option>`).join('');
+                    if (prevVal && listMitra.some(m => m.id === prevVal)) selTim.value = prevVal;
+                }
+            }
+
+            // 2. Dropdown Suplai VRSC
+            const selDist = document.getElementById('distTim');
+            if (selDist) {
+                const prevDist = selDist.value;
+                let optDist = listMitra.length === 0
+                    ? "<option value=''>-- Belum Ada Mitra (Pilih Manual) --</option>"
+                    : listMitra.map(m => `<option value='${m.id}'>⭐ ${m.username} (${m.email})</option>`).join('');
+                optDist += "<option value='USER'>👉 KIRIM MANUAL KE USERNAME / EMAIL</option>";
+                selDist.innerHTML = optDist;
+                if (prevDist && (prevDist === 'USER' || listMitra.some(m => m.id === prevDist))) selDist.value = prevDist;
+            }
+
+            // 3. Dropdown Setoran Manual (Audit Likuiditas)
+            const selSetor = document.getElementById('inpSetoranTim');
+            if (selSetor) {
+                const prevSetor = selSetor.value;
+                selSetor.innerHTML = listMitra.length === 0
+                    ? "<option value=''>-- Belum Ada Mitra --</option>"
+                    : listMitra.map(m => `<option value='${m.username}'>${m.username}</option>`).join('');
+                if (prevSetor && listMitra.some(m => m.username === prevSetor)) selSetor.value = prevSetor;
+            }
+
+            if (autoLoadTim) window.loadDataTim();
+        } catch(e) { console.error("Gagal memuat daftar mitra:", e); }
+    };
+
+    window.loadDataTim = async () => {
+        const selectedMitraId = document.getElementById('selectTimManager').value;
+        const tbody = document.getElementById('tblTimDetail');
+        tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Mengumpulkan Data Akuntansi Mitra...</td></tr>";
+
+        const resetTampilanKosong = (pesan) => {
+            document.getElementById('mtHutangLalu').innerText = "Rp 0";
+            document.getElementById('mtJualBulanIni').innerText = "Rp 0";
+            document.getElementById('mtHakTim').innerText = "Rp 0";
+            document.getElementById('mtWajibSetorPusat').innerText = "Rp 0";
+            document.getElementById('mtTotalTagihan').innerText = "Rp 0";
+            document.getElementById('mtSudahSetor').innerText = "- Rp 0";
+            document.getElementById('mtSisaTagihan').innerText = "Rp 0";
+            document.getElementById('timStokAktif').innerText = "0 Lbr (Rp 0)";
+            document.getElementById('timStokTerpakai').innerText = "0 Lbr (Rp 0)";
+            tbody.innerHTML = `<tr><td colspan='4' style='text-align:center; color:#f59e0b;'>${pesan}</td></tr>`;
+        };
+
+        if (!selectedMitraId) {
+            resetTampilanKosong("Belum ada akun berstatus Mitra / Tim.<br/>(Ubah Role akun menjadi <b>Mitra / Tim Pusat</b> di menu Data Miner &gt; Edit).");
+            return;
+        }
+
+        try {
+            // 1. Ambil data akun Mitra berdasarkan Document ID
+            const timSnap = await getDocs(query(collection(db, "Akun_Publik"), where("__name__", "==", selectedMitraId)));
+            if (timSnap.empty) {
+                resetTampilanKosong("Akun Mitra tidak ditemukan di database.");
+                return;
+            }
+
+            let timData = timSnap.docs[0].data();
+            let timEmail = timData.email;
+            let timUsername = timData.username || timEmail;
+
+            // 2. Tarik pengaturan persentase bagi hasil
+            let persenTim = 30;
+            const confSnap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "TEAM_BONUS")));
+            if (!confSnap.empty) { persenTim = parseInt(confSnap.docs[0].data().persen_tim) || 30; }
+            let persenPusat = 100 - persenTim;
+
+            document.getElementById('mtPersenTim').innerText = persenTim;
+            document.getElementById('mtPersenPusat').innerText = persenPusat;
+
+            // 3. Tarik seluruh buku besar milik Mitra ini
+            let allLedger = [];
+
+            const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("penjual", "==", timEmail), where("status", "==", "SELESAI")));
+            snapP2P.forEach(d => {
+                let o = d.data();
+                if (o.sumber_dana === "MASTER") {
+                    let wkt = o.waktu_update || o.waktu_order;
+                    let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
+                    allLedger.push({ waktu: ms, jenis: "JUAL", nominal: o.total_harga || o.total_bayar_rp || 0 });
+                }
+            });
+
+            const snapSwap = await getDocs(query(collection(db, "Request_Withdraw"), where("email_pemohon", "==", timEmail), where("status", "==", "DISETUJUI")));
+            snapSwap.forEach(d => {
+                let o = d.data();
+                if (o.sumber_dana === "MASTER") {
+                    let wkt = o.waktu_request;
+                    let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
+                    allLedger.push({ waktu: ms, jenis: "JUAL", nominal: o.nominal_rupiah || 0 });
+                }
+            });
+
+            const snapSetoran = await getDocs(query(collection(db, "Laporan_Setoran"), where("email", "==", timEmail)));
+            snapSetoran.forEach(d => {
+                let o = d.data();
+                if (o.status === "DISETUJUI" || o.status === "PENDING") {
+                    let wkt = o.waktu_lapor;
+                    let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
+                    allLedger.push({ waktu: ms, jenis: "SETOR", nominal: o.nominal || 0 });
+                }
+            });
+
+            // 4. Susun filter bulan
+            allLedger.sort((a, b) => a.waktu - b.waktu);
+            let monthSet = new Set();
+            let nowD = new Date();
+            let currentMonthKey = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, '0');
+            monthSet.add(currentMonthKey);
+
+            allLedger.forEach(item => {
+                if (item.waktu > 0) {
+                    let d = new Date(item.waktu);
+                    let mStr = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0');
+                    item.monthKey = mStr;
+                    monthSet.add(mStr);
+                }
+            });
+
+            let sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+            let selFilter = document.getElementById('masterFilterBulanTim');
+            let selectedMonth = (selFilter.value && sortedMonths.includes(selFilter.value)) ? selFilter.value : currentMonthKey;
+
+            let optHtml = "";
+            sortedMonths.forEach(m => {
+                let [yyyy, mm] = m.split("-");
+                let mName = new Date(yyyy, parseInt(mm) - 1, 1).toLocaleString('id-ID', { month: 'long', year: 'numeric' });
+                let isSel = m === selectedMonth ? "selected" : "";
+                optHtml += `<option value="${m}" ${isSel}>${mName}</option>`;
+            });
+            selFilter.innerHTML = optHtml;
+            selectedMonth = selFilter.value;
+
+            // 5. Kalkulasi tagihan & carry forward
+            let hutangLalu = 0; let jualBulanIni = 0; let setorBulanIni = 0;
+            allLedger.forEach(item => {
+                if (item.monthKey < selectedMonth) {
+                    if (item.jenis === "JUAL") hutangLalu += (item.nominal * (persenPusat / 100));
+                    else if (item.jenis === "SETOR") hutangLalu -= item.nominal;
+                } else if (item.monthKey === selectedMonth) {
+                    if (item.jenis === "JUAL") jualBulanIni += item.nominal;
+                    else if (item.jenis === "SETOR") setorBulanIni += item.nominal;
+                }
+            });
+
+            let hakTimBulanIni = jualBulanIni * (persenTim / 100);
+            let wajibSetorBulanIni = jualBulanIni * (persenPusat / 100);
+            let totalTagihan = hutangLalu + wajibSetorBulanIni;
+            let sisaTagihan = totalTagihan - setorBulanIni;
+
+            document.getElementById('mtHutangLalu').innerText = (hutangLalu < 0 ? "- Rp " : "Rp ") + Math.abs(Math.round(hutangLalu)).toLocaleString('id-ID');
+            document.getElementById('mtJualBulanIni').innerText = "Rp " + Math.round(jualBulanIni).toLocaleString('id-ID');
+            document.getElementById('mtHakTim').innerText = "Rp " + Math.round(hakTimBulanIni).toLocaleString('id-ID');
+            document.getElementById('mtWajibSetorPusat').innerText = "Rp " + Math.round(wajibSetorBulanIni).toLocaleString('id-ID');
+            document.getElementById('mtTotalTagihan').innerText = "Rp " + Math.round(totalTagihan).toLocaleString('id-ID');
+            document.getElementById('mtSudahSetor').innerText = "- Rp " + Math.round(setorBulanIni).toLocaleString('id-ID');
+
+            let lblSisa = document.getElementById('mtSisaTagihan');
+            if (sisaTagihan <= 0) {
+                lblSisa.innerText = (sisaTagihan < 0 ? "+ Rp " : "Rp ") + Math.abs(Math.round(sisaTagihan)).toLocaleString('id-ID') + (sisaTagihan < 0 ? " (Deposit)" : " (Lunas)");
+                lblSisa.style.color = "#2ecc71";
+            } else {
+                lblSisa.innerText = "Rp " + Math.round(sisaTagihan).toLocaleString('id-ID');
+                lblSisa.style.color = "#ef4444";
+            }
+
+            // 6. Rincian gudang token milik Mitra ini
+            const snapToken = await getDocs(query(collection(db, "Database_Token"), where("pengirim", "==", timUsername)));
+            let stokAktif = 0; let valAktif = 0; let stokTerpakai = 0; let valTerpakai = 0; let htmlToken = ""; let no = 1;
+
+            snapToken.forEach(d => {
+                let t = d.data();
+                if (t.status === "AKTIF" || t.status === "TERKUNCI_P2P") {
+                    stokAktif++; valAktif += t.nominal_rupiah;
+                } else if (t.status === "TERPAKAI") {
+                    stokTerpakai++; valTerpakai += t.nominal_rupiah;
                 }
 
-                // 6. TAMPILKAN RINCIAN GUDANG TOKEN MILIK TIM INI
-                const snapToken = await getDocs(query(collection(db, "Database_Token"), where("pengirim", "==", timUsername)));
-                let stokAktif = 0; let valAktif = 0; let stokTerpakai = 0; let valTerpakai = 0; let htmlToken = ""; let no = 1;
-                
-                snapToken.forEach(d => {
-                    let t = d.data(); 
-                    if(t.status === "AKTIF" || t.status === "TERKUNCI_P2P") { 
-                        stokAktif++; valAktif += t.nominal_rupiah; 
-                    } else if(t.status === "TERPAKAI") { 
-                        stokTerpakai++; valTerpakai += t.nominal_rupiah; 
-                    }
-                    
-                    let sttBadge = t.status.includes("AKTIF") || t.status.includes("TERKUNCI") ? "<span class='badge bg-green'>"+t.status+"</span>" : "<span class='badge bg-red'>"+t.status+"</span>"; 
-                    let userDipakai = t.dipakai_oleh || '-'; 
-                    let waktuBuat = formatTanggalJam(t.dibuat_pada);
-                    
-                    htmlToken += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                        <td style='text-align:center;'>${no++}</td>
-                        <td style='font-size:0.75rem; color:#94a3b8;'>${waktuBuat}</td>
-                        <td><span style='font-family:Orbitron; font-size:0.7rem; color:#38bdf8;'>${t.kode_token}</span><br/><b>Rp ${t.nominal_rupiah.toLocaleString('id-ID')}</b></td>
-                        <td>
-                            ${sttBadge}<br/>
-                            <span style='font-size:0.7rem;'>Pemakai: <b style="color:#f59e0b;">${userDipakai}</b></span><br/>
-                            <button onclick='window.hapusTokenGudangPusat("${d.id}")' style='background:transparent; border:1px solid #ef4444; color:#ef4444; padding:3px 8px; border-radius:4px; font-size:0.65rem; cursor:pointer; margin-top:5px;'><i class='fa-solid fa-trash'></i> Hapus Token</button>
-                        </td>
-                    </tr>`;
-                });
-                
-                document.getElementById('timStokAktif').innerText = stokAktif + " Lbr (Rp " + valAktif.toLocaleString('id-ID') + ")"; 
-                document.getElementById('timStokTerpakai').innerText = stokTerpakai + " Lbr (Rp " + valTerpakai.toLocaleString('id-ID') + ")"; 
-                tbody.innerHTML = htmlToken || "<tr><td colspan='4' style='text-align:center; color:#94a3b8;'>Belum ada stok token yang dicetak oleh tim ini.</td></tr>";
+                let sttBadge = t.status.includes("AKTIF") || t.status.includes("TERKUNCI") ? "<span class='badge bg-green'>" + t.status + "</span>" : "<span class='badge bg-red'>" + t.status + "</span>";
+                let userDipakai = t.dipakai_oleh || '-';
+                let waktuBuat = formatTanggalJam(t.dibuat_pada);
 
-            } catch(e) { 
-                console.error(e);
-                tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#ef4444;'>Gagal menarik data. Server sedang sibuk.</td></tr>"; 
-            }
-        };
+                htmlToken += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <td style='text-align:center;'>${no++}</td>
+                    <td style='font-size:0.75rem; color:#94a3b8;'>${waktuBuat}</td>
+                    <td><span style='font-family:Orbitron; font-size:0.7rem; color:#38bdf8;'>${t.kode_token}</span><br/><b>Rp ${(t.nominal_rupiah || 0).toLocaleString('id-ID')}</b></td>
+                    <td>
+                        ${sttBadge}<br/>
+                        <span style='font-size:0.7rem;'>Pemakai: <b style="color:#f59e0b;">${userDipakai}</b></span><br/>
+                        <button onclick='window.hapusTokenGudangPusat("${d.id}")' style='background:transparent; border:1px solid #ef4444; color:#ef4444; padding:3px 8px; border-radius:4px; font-size:0.65rem; cursor:pointer; margin-top:5px;'><i class='fa-solid fa-trash'></i> Hapus Token</button>
+                    </td>
+                </tr>`;
+            });
 
-        // --- FUNGSI BARU: PENGHAPUSAN TOKEN SATUAN DARI GUDANG ---
-        window.hapusTokenGudangPusat = async (tokenId) => {
-            if(!confirm("Hapus token ini secara permanen?\n\n(Aksi ini akan menghanguskan token dan mengurangi angka Stok Aktif Tim secara langsung).")) return;
-            try {
-                await deleteDoc(doc(db, "Database_Token", tokenId));
-                window.showToast("Token berhasil dihapus!");
-                window.loadDataTim(); // Auto-refresh tampilan dan kalkulasi angka
-            } catch (e) {
-                alert("Gagal menghapus token. Cek koneksi Anda.");
-            }
-        };
+            document.getElementById('timStokAktif').innerText = stokAktif + " Lbr (Rp " + valAktif.toLocaleString('id-ID') + ")";
+            document.getElementById('timStokTerpakai').innerText = stokTerpakai + " Lbr (Rp " + valTerpakai.toLocaleString('id-ID') + ")";
+            tbody.innerHTML = htmlToken || "<tr><td colspan='4' style='text-align:center; color:#94a3b8;'>Belum ada stok token yang dicetak oleh mitra ini.</td></tr>";
 
-        window.resetDataTim = async () => {
-            const tim = document.getElementById('selectTimManager').value.toUpperCase();
-            
-            if(!confirm(`PERINGATAN SANGAT KERAS!\n\nAnda akan melakukan PEMUTIHAN TOTAL untuk ${tim}.\nSeluruh Stok Token, Riwayat Penjualan P2P, dan Riwayat Setoran akan DIHAPUS PERMANEN.\n\nAkuntansi ${tim} akan kembali menjadi Rp 0. Lanjutkan?`)) return;
-            
-            // Konfirmasi Lapis Kedua (Mencegah salah pencet)
-            if(prompt(`Ketik "RESET" untuk mengeksekusi pemutihan data ${tim}:`) !== "RESET") {
-                return window.showToast("Pemutihan dibatalkan.");
-            }
+        } catch (e) {
+            console.error(e);
+            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#ef4444;'>Gagal menarik data. Server sedang sibuk.</td></tr>";
+        }
+    };
 
-            let btn = document.querySelector(`button[onclick='resetDataTim()']`); 
-            let oldText = btn.innerHTML; 
-            btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> PEMUTIHAN..."; 
-            btn.disabled = true;
-            
-            try { 
-                // 1. Cari Email Ketua Tim untuk melacak seluruh mutasi
-                const timSnap = await getDocs(query(collection(db, "Akun_Publik"), where("role", "==", tim)));
-                if(timSnap.empty) throw "User Ketua Tim tidak ditemukan!";
-                let timEmail = timSnap.docs[0].data().email;
+    window.hapusTokenGudangPusat = async (tokenId) => {
+        if (!confirm("Hapus token ini secara permanen?\n\n(Aksi ini akan menghanguskan token dan mengurangi angka Stok Aktif Mitra secara langsung).")) return;
+        try {
+            await deleteDoc(doc(db, "Database_Token", tokenId));
+            window.showToast("Token berhasil dihapus!");
+            window.loadDataTim();
+        } catch (e) {
+            alert("Gagal menghapus token. Cek koneksi Anda.");
+        }
+    };
 
-                // 2. Hapus Stok Token di Gudang Tim
-                const snapToken = await getDocs(query(collection(db, "Database_Token"), where("distribusi_ke", "==", tim))); 
-                for (const d of snapToken.docs) { await deleteDoc(doc(db, "Database_Token", d.id)); } 
-                
-                // 3. Hapus Riwayat Penjualan P2P
-                const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("penjual", "==", timEmail)));
-                for (const d of snapP2P.docs) { await deleteDoc(doc(db, "P2P_Order", d.id)); }
+    window.resetDataTim = async () => {
+        const selectedMitraId = document.getElementById('selectTimManager').value;
+        if (!selectedMitraId) return alert("Pilih akun Mitra / Tim terlebih dahulu!");
 
-                // 4. Hapus Riwayat Swap (Cetak Token via WD)
-                const snapSwap = await getDocs(query(collection(db, "Request_Withdraw"), where("email_pemohon", "==", timEmail)));
-                for (const d of snapSwap.docs) { await deleteDoc(doc(db, "Request_Withdraw", d.id)); }
+        const timSnap = await getDocs(query(collection(db, "Akun_Publik"), where("__name__", "==", selectedMitraId)));
+        if (timSnap.empty) return alert("Akun Mitra tidak ditemukan!");
 
-                // 5. Hapus Riwayat Laporan Setoran ke Pusat
-                const snapSetor = await getDocs(query(collection(db, "Laporan_Setoran"), where("email", "==", timEmail)));
-                for (const d of snapSetor.docs) { await deleteDoc(doc(db, "Laporan_Setoran", d.id)); }
+        let timData = timSnap.docs[0].data();
+        let timEmail = timData.email;
+        let timUsername = timData.username || timEmail;
 
-                window.showToast(`🔥 PEMUTIHAN TOTAL ${tim} BERHASIL!`); 
-                window.loadDataTim(); // Refresh layar otomatis
-            } catch (e) { 
-                alert(`Gagal melakukan pemutihan: ` + (typeof e === 'string' ? e : e.message)); 
-            } 
-            
-            btn.innerHTML = oldText; 
-            btn.disabled = false;
-        };
+        if (!confirm(`PERINGATAN SANGAT KERAS!\n\nAnda akan melakukan PEMUTIHAN TOTAL data akuntansi untuk Mitra [${timUsername}].\nSeluruh Stok Token, Riwayat Penjualan P2P, Swap, dan Riwayat Setoran akan DIHAPUS PERMANEN.\n\nLanjutkan?`)) return;
+        if (prompt(`Ketik "RESET" untuk mengeksekusi pemutihan data [${timUsername}]:`) !== "RESET") {
+            return window.showToast("Pemutihan dibatalkan.");
+        }
+
+        let btn = document.querySelector(`button[onclick='resetDataTim()']`);
+        let oldText = btn.innerHTML;
+        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> PEMUTIHAN...";
+        btn.disabled = true;
+
+        try {
+            const snapToken = await getDocs(query(collection(db, "Database_Token"), where("pengirim", "==", timUsername)));
+            for (const d of snapToken.docs) { await deleteDoc(doc(db, "Database_Token", d.id)); }
+
+            const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("penjual", "==", timEmail)));
+            for (const d of snapP2P.docs) { await deleteDoc(doc(db, "P2P_Order", d.id)); }
+
+            const snapSwap = await getDocs(query(collection(db, "Request_Withdraw"), where("email_pemohon", "==", timEmail)));
+            for (const d of snapSwap.docs) { await deleteDoc(doc(db, "Request_Withdraw", d.id)); }
+
+            const snapSetor = await getDocs(query(collection(db, "Laporan_Setoran"), where("email", "==", timEmail)));
+            for (const d of snapSetor.docs) { await deleteDoc(doc(db, "Laporan_Setoran", d.id)); }
+
+            window.showToast(`🔥 PEMUTIHAN TOTAL [${timUsername}] BERHASIL!`);
+            window.loadDataTim();
+        } catch (e) {
+            alert(`Gagal melakukan pemutihan: ` + (typeof e === 'string' ? e : e.message));
+        }
+
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    };
 
 		window.loadConfigBonusTim = async () => {
         try {
