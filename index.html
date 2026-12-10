@@ -866,16 +866,75 @@
     <div class='screen-header'><div class='btn-back' onclick='closeScreen()'><i class='fa-solid fa-arrow-left'></i></div> Manajemen Tim</div>
     <div class='screen-content'>
 
-      <!-- PENGATURAN BONUS BAGI HASIL TIM -->
+      <!-- PENGATURAN BONUS BAGI HASIL TIM (MODEL 1+2: REG + TIER MINING) -->
       <div class='card-panel' style='border-top: 2px solid #f1c40f; margin-bottom:15px; background: rgba(241, 196, 15, 0.05);'>
-        <h4 style='margin-top:0; color:#f1c40f;'><i class='fa-solid fa-percent'></i> Pengaturan Bagi Hasil (Akuntansi Tim)</h4>
-        <div style='display:flex; gap:10px; align-items:flex-end;'>
-            <div class='form-group' style='flex:1; margin-bottom:0;'>
-                <label>Persentase Hak Tim (Contoh: 30 untuk 30%)</label>
-                <input type='number' id='inpPersenBonusTim' class='input-dark' placeholder='30' style='border-color:#f1c40f;'>
+        <h4 style='margin-top:0; color:#f1c40f;'><i class='fa-solid fa-percent'></i> Pengaturan Bagi Hasil Mitra (REG &amp; Skala MINING)</h4>
+        <p style='font-size:0.72rem; color:#94a3b8; margin-top:-6px; margin-bottom:14px;'>Pisahkan jatah komisi Mitra antara Token Aktivasi (REG) dan rentang nominal Token Speed (MINING) agar arus kas Pusat tetap terjaga.</p>
+
+        <!-- 1. TOKEN REG -->
+        <div style='background:#0b0f19; border:1px dashed #38bdf8; border-radius:8px; padding:12px; margin-bottom:12px;'>
+            <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;'>
+                <div style='flex:2; min-width:180px;'>
+                    <b style='color:#38bdf8; font-size:0.8rem;'><i class='fa-solid fa-key'></i> Token Aktivasi (REG) — Semua Nominal</b><br/>
+                    <span style='font-size:0.68rem; color:#94a3b8;'>Sisa Setor ke Pusat: <b id='lblPusatReg' style='color:#4ade80;'>60%</b></span>
+                </div>
+                <div style='flex:1; min-width:120px;'>
+                    <label style='margin-bottom:3px;'>Hak Mitra (%)</label>
+                    <input type='number' id='inpPersenReg' min='0' max='100' value='40' oninput='window.updateLabelTierMitra()' style='border-color:#38bdf8; color:#38bdf8; font-weight:bold;'>
+                </div>
             </div>
-            <button class='btn-main' onclick='window.simpanBonusTim()' style='background:#f1c40f; color:#000; width:auto; padding:12px 20px;'><i class='fa-solid fa-save'></i> SIMPAN PROPORSI</button>
         </div>
+
+        <!-- 2. TOKEN MINING (4 RENTANG NOMINAL) -->
+        <div style='background:#0b0f19; border:1px dashed #f1c40f; border-radius:8px; padding:12px; margin-bottom:14px;'>
+            <b style='color:#f1c40f; font-size:0.8rem; display:block; margin-bottom:10px;'><i class='fa-solid fa-bolt'></i> Token Speed (MINING) — Skala Rentang Nominal</b>
+
+            <div style='display:grid; grid-template-columns: 1.5fr 1fr; gap:8px; align-items:end; margin-bottom:10px;'>
+                <div class='form-group' style='margin:0;'>
+                    <label>Tier 1: Rp 10.000 s/d (Rp)</label>
+                    <input type='number' id='inpTier1Max' value='50000' oninput='window.updateLabelTierMitra()' style='border-color:#475569;'>
+                </div>
+                <div class='form-group' style='margin:0;'>
+                    <label>Hak Mitra (%) <span id='lblPusatT1' style='color:#4ade80;'>(Pusat 75%)</span></label>
+                    <input type='number' id='inpTier1Persen' min='0' max='100' value='25' oninput='window.updateLabelTierMitra()' style='border-color:#f1c40f; color:#facc15; font-weight:bold;'>
+                </div>
+            </div>
+
+            <div style='display:grid; grid-template-columns: 1.5fr 1fr; gap:8px; align-items:end; margin-bottom:10px;'>
+                <div class='form-group' style='margin:0;'>
+                    <label id='lblRangeT2'>Tier 2: Rp 50.001 s/d (Rp)</label>
+                    <input type='number' id='inpTier2Max' value='250000' oninput='window.updateLabelTierMitra()' style='border-color:#475569;'>
+                </div>
+                <div class='form-group' style='margin:0;'>
+                    <label>Hak Mitra (%) <span id='lblPusatT2' style='color:#4ade80;'>(Pusat 85%)</span></label>
+                    <input type='number' id='inpTier2Persen' min='0' max='100' value='15' oninput='window.updateLabelTierMitra()' style='border-color:#f1c40f; color:#facc15; font-weight:bold;'>
+                </div>
+            </div>
+
+            <div style='display:grid; grid-template-columns: 1.5fr 1fr; gap:8px; align-items:end; margin-bottom:10px;'>
+                <div class='form-group' style='margin:0;'>
+                    <label id='lblRangeT3'>Tier 3: Rp 250.001 s/d (Rp)</label>
+                    <input type='number' id='inpTier3Max' value='500000' oninput='window.updateLabelTierMitra()' style='border-color:#475569;'>
+                </div>
+                <div class='form-group' style='margin:0;'>
+                    <label>Hak Mitra (%) <span id='lblPusatT3' style='color:#4ade80;'>(Pusat 90%)</span></label>
+                    <input type='number' id='inpTier3Persen' min='0' max='100' value='10' oninput='window.updateLabelTierMitra()' style='border-color:#f1c40f; color:#facc15; font-weight:bold;'>
+                </div>
+            </div>
+
+            <div style='display:grid; grid-template-columns: 1.5fr 1fr; gap:8px; align-items:end;'>
+                <div class='form-group' style='margin:0;'>
+                    <label id='lblRangeT4'>Tier 4: Di Atas Rp 500.000</label>
+                    <input type='text' value='Tanpa Batas Atas' disabled style='background:#1e293b; color:#94a3b8; border-color:#334155;'>
+                </div>
+                <div class='form-group' style='margin:0;'>
+                    <label>Hak Mitra (%) <span id='lblPusatT4' style='color:#4ade80;'>(Pusat 95%)</span></label>
+                    <input type='number' id='inpTier4Persen' min='0' max='100' value='5' oninput='window.updateLabelTierMitra()' style='border-color:#f1c40f; color:#facc15; font-weight:bold;'>
+                </div>
+            </div>
+        </div>
+
+        <button class='btn-main' onclick='window.simpanBonusTim()' style='background:#f1c40f; color:#000;'><i class='fa-solid fa-save'></i> SIMPAN SKEMA BAGI HASIL MITRA</button>
       </div>
       <div class='card-panel'>
         <div style='margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;'><div class='form-group' style='margin:0; flex:1;'><label>Pilih Tim untuk Dianalisis:</label><select id='selectTimManager' onchange='loadDataTim()'><option value=''>-- Memuat Daftar Mitra / Tim --</option></select></div><button class='btn-main' onclick='resetDataTim()' style='width:auto; background:#ef4444; font-size:0.75rem;'><i class='fa-solid fa-rotate-left'></i> RESET TIM</button></div>
@@ -3389,16 +3448,12 @@
             let timEmail = timData.email;
             let timUsername = timData.username || timEmail;
 
-            // 2. Tarik pengaturan persentase bagi hasil
-            let persenTim = 30;
+            // 2. Tarik pengaturan skema bagi hasil (Model 1+2)
+            let cfgBonus = { mode_bertingkat: false, persen_tim: 30 };
             const confSnap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "TEAM_BONUS")));
-            if (!confSnap.empty) { persenTim = parseInt(confSnap.docs[0].data().persen_tim) || 30; }
-            let persenPusat = 100 - persenTim;
+            if (!confSnap.empty) { cfgBonus = confSnap.docs[0].data(); }
 
-            document.getElementById('mtPersenTim').innerText = persenTim;
-            document.getElementById('mtPersenPusat').innerText = persenPusat;
-
-            // 3. Tarik seluruh buku besar milik Mitra ini
+            // 3. Tarik seluruh buku besar milik Mitra ini (Prioritaskan snapshot transaksi jika sudah terkunci)
             let allLedger = [];
 
             const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("penjual", "==", timEmail), where("status", "==", "SELESAI")));
@@ -3407,7 +3462,11 @@
                 if (o.sumber_dana === "MASTER") {
                     let wkt = o.waktu_update || o.waktu_order;
                     let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                    allLedger.push({ waktu: ms, jenis: "JUAL", nominal: o.total_harga || o.total_bayar_rp || 0 });
+                    let nom = Number(o.total_harga || o.total_bayar_rp || 0);
+                    let hasil = (o.hak_mitra_rp !== undefined && o.wajib_setor_rp !== undefined)
+                        ? { hakMitra: Number(o.hak_mitra_rp), wajibSetor: Number(o.wajib_setor_rp) }
+                        : window.hitungBagiHasilMitra(nom, o.jenis_token || "MINING", cfgBonus);
+                    allLedger.push({ waktu: ms, jenis: "JUAL", nominal: nom, hakMitra: hasil.hakMitra, wajibSetor: hasil.wajibSetor });
                 }
             });
 
@@ -3417,7 +3476,11 @@
                 if (o.sumber_dana === "MASTER") {
                     let wkt = o.waktu_request;
                     let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                    allLedger.push({ waktu: ms, jenis: "JUAL", nominal: o.nominal_rupiah || 0 });
+                    let nom = Number(o.nominal_rupiah || 0);
+                    let hasil = (o.hak_mitra_rp !== undefined && o.wajib_setor_rp !== undefined)
+                        ? { hakMitra: Number(o.hak_mitra_rp), wajibSetor: Number(o.wajib_setor_rp) }
+                        : window.hitungBagiHasilMitra(nom, o.distribusi_ke || "MINING", cfgBonus);
+                    allLedger.push({ waktu: ms, jenis: "JUAL", nominal: nom, hakMitra: hasil.hakMitra, wajibSetor: hasil.wajibSetor });
                 }
             });
 
@@ -3427,7 +3490,7 @@
                 if (o.status === "DISETUJUI" || o.status === "PENDING") {
                     let wkt = o.waktu_lapor;
                     let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                    allLedger.push({ waktu: ms, jenis: "SETOR", nominal: o.nominal || 0 });
+                    allLedger.push({ waktu: ms, jenis: "SETOR", nominal: Number(o.nominal || 0), hakMitra: 0, wajibSetor: 0 });
                 }
             });
 
@@ -3461,20 +3524,30 @@
             selFilter.innerHTML = optHtml;
             selectedMonth = selFilter.value;
 
-            // 5. Kalkulasi tagihan & carry forward
+            // 5. Kalkulasi tagihan & carry forward (per transaksi, mendukung beda persentase REG/MINING)
             let hutangLalu = 0; let jualBulanIni = 0; let setorBulanIni = 0;
+            let hakTimBulanIni = 0; let wajibSetorBulanIni = 0;
+
             allLedger.forEach(item => {
                 if (item.monthKey < selectedMonth) {
-                    if (item.jenis === "JUAL") hutangLalu += (item.nominal * (persenPusat / 100));
+                    if (item.jenis === "JUAL") hutangLalu += item.wajibSetor;
                     else if (item.jenis === "SETOR") hutangLalu -= item.nominal;
                 } else if (item.monthKey === selectedMonth) {
-                    if (item.jenis === "JUAL") jualBulanIni += item.nominal;
-                    else if (item.jenis === "SETOR") setorBulanIni += item.nominal;
+                    if (item.jenis === "JUAL") {
+                        jualBulanIni += item.nominal;
+                        hakTimBulanIni += item.hakMitra;
+                        wajibSetorBulanIni += item.wajibSetor;
+                    } else if (item.jenis === "SETOR") {
+                        setorBulanIni += item.nominal;
+                    }
                 }
             });
 
-            let hakTimBulanIni = jualBulanIni * (persenTim / 100);
-            let wajibSetorBulanIni = jualBulanIni * (persenPusat / 100);
+            let persenEfektifTim = jualBulanIni > 0 ? Number(((hakTimBulanIni / jualBulanIni) * 100).toFixed(1)) : 0;
+            let persenEfektifPusat = jualBulanIni > 0 ? Number((100 - persenEfektifTim).toFixed(1)) : 0;
+            document.getElementById('mtPersenTim').innerText = persenEfektifTim;
+            document.getElementById('mtPersenPusat').innerText = persenEfektifPusat;
+
             let totalTagihan = hutangLalu + wajibSetorBulanIni;
             let sisaTagihan = totalTagihan - setorBulanIni;
 
@@ -3587,27 +3660,121 @@
         btn.disabled = false;
     };
 
-		window.loadConfigBonusTim = async () => {
+		window.hitungBagiHasilMitra = (nominal, jenisToken, cfg) => {
+        const nom = Number(nominal) || 0;
+        const isReg = String(jenisToken || "").toUpperCase().includes("REG");
+        let persenMitra = 25;
+
+        if (cfg && cfg.mode_bertingkat) {
+            if (isReg) {
+                persenMitra = Number(cfg.persen_reg !== undefined ? cfg.persen_reg : 40);
+            } else {
+                const tiers = Array.isArray(cfg.tiers_mining) ? cfg.tiers_mining : [];
+                const cocok = tiers.find(t => t.max === null || t.max === undefined || nom <= Number(t.max));
+                persenMitra = cocok ? Number(cocok.persen) : Number(cfg.persen_tim !== undefined ? cfg.persen_tim : 15);
+            }
+        } else if (cfg && cfg.persen_tim !== undefined) {
+            persenMitra = Number(cfg.persen_tim) || 0;
+        }
+
+        persenMitra = Math.max(0, Math.min(100, persenMitra));
+        const hakMitra = Math.round(nom * (persenMitra / 100));
+        const wajibSetor = nom - hakMitra;
+        return { persenMitra, persenPusat: 100 - persenMitra, hakMitra, wajibSetor };
+    };
+
+    window.updateLabelTierMitra = () => {
+        const pReg = Math.max(0, Math.min(100, parseFloat(document.getElementById('inpPersenReg')?.value) || 0));
+        const t1Max = parseInt(document.getElementById('inpTier1Max')?.value) || 50000;
+        const t2Max = parseInt(document.getElementById('inpTier2Max')?.value) || 250000;
+        const t3Max = parseInt(document.getElementById('inpTier3Max')?.value) || 500000;
+
+        const p1 = Math.max(0, Math.min(100, parseFloat(document.getElementById('inpTier1Persen')?.value) || 0));
+        const p2 = Math.max(0, Math.min(100, parseFloat(document.getElementById('inpTier2Persen')?.value) || 0));
+        const p3 = Math.max(0, Math.min(100, parseFloat(document.getElementById('inpTier3Persen')?.value) || 0));
+        const p4 = Math.max(0, Math.min(100, parseFloat(document.getElementById('inpTier4Persen')?.value) || 0));
+
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
+        setTxt('lblPusatReg', `${100 - pReg}%`);
+        setTxt('lblPusatT1', `(Pusat ${100 - p1}%)`);
+        setTxt('lblPusatT2', `(Pusat ${100 - p2}%)`);
+        setTxt('lblPusatT3', `(Pusat ${100 - p3}%)`);
+        setTxt('lblPusatT4', `(Pusat ${100 - p4}%)`);
+
+        setTxt('lblRangeT2', `Tier 2: Rp ${(t1Max + 1).toLocaleString('id-ID')} s/d (Rp)`);
+        setTxt('lblRangeT3', `Tier 3: Rp ${(t2Max + 1).toLocaleString('id-ID')} s/d (Rp)`);
+        setTxt('lblRangeT4', `Tier 4: Di Atas Rp ${t3Max.toLocaleString('id-ID')}`);
+    };
+
+    window.loadConfigBonusTim = async () => {
         try {
             const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "TEAM_BONUS")));
-            if(!snap.empty) { document.getElementById('inpPersenBonusTim').value = snap.docs[0].data().persen_tim || 30; }
-            else { document.getElementById('inpPersenBonusTim').value = 30; }
-        } catch(e) {}
+            if (!snap.empty) {
+                const d = snap.docs[0].data();
+                document.getElementById('inpPersenReg').value = d.persen_reg !== undefined ? d.persen_reg : 40;
+                const tiers = Array.isArray(d.tiers_mining) ? d.tiers_mining : [
+                    { max: 50000, persen: 25 },
+                    { max: 250000, persen: 15 },
+                    { max: 500000, persen: 10 },
+                    { max: null, persen: 5 }
+                ];
+                document.getElementById('inpTier1Max').value = tiers[0]?.max || 50000;
+                document.getElementById('inpTier1Persen').value = tiers[0]?.persen !== undefined ? tiers[0].persen : 25;
+                document.getElementById('inpTier2Max').value = tiers[1]?.max || 250000;
+                document.getElementById('inpTier2Persen').value = tiers[1]?.persen !== undefined ? tiers[1].persen : 15;
+                document.getElementById('inpTier3Max').value = tiers[2]?.max || 500000;
+                document.getElementById('inpTier3Persen').value = tiers[2]?.persen !== undefined ? tiers[2].persen : 10;
+                document.getElementById('inpTier4Persen').value = tiers[3]?.persen !== undefined ? tiers[3].persen : 5;
+            }
+            window.updateLabelTierMitra();
+        } catch(e) { console.error("Gagal memuat skema bagi hasil:", e); }
     };
 
     window.simpanBonusTim = async () => {
-        let p = parseFloat(document.getElementById('inpPersenBonusTim').value);
-        if(isNaN(p) || p < 0 || p > 100) return alert("Masukkan persentase yang valid (0 - 100)!");
-        
-        let btn = document.querySelector(`button[onclick='window.simpanBonusTim()']`);
-        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i>"; btn.disabled = true;
+        const pReg = parseFloat(document.getElementById('inpPersenReg').value);
+        const t1Max = parseInt(document.getElementById('inpTier1Max').value);
+        const t2Max = parseInt(document.getElementById('inpTier2Max').value);
+        const t3Max = parseInt(document.getElementById('inpTier3Max').value);
+        const p1 = parseFloat(document.getElementById('inpTier1Persen').value);
+        const p2 = parseFloat(document.getElementById('inpTier2Persen').value);
+        const p3 = parseFloat(document.getElementById('inpTier3Persen').value);
+        const p4 = parseFloat(document.getElementById('inpTier4Persen').value);
+
+        const semuaPersen = [pReg, p1, p2, p3, p4];
+        if (semuaPersen.some(v => isNaN(v) || v < 0 || v > 100)) {
+            return alert("Semua persentase harus berada di antara 0% sampai 100%!");
+        }
+        if (isNaN(t1Max) || isNaN(t2Max) || isNaN(t3Max) || t1Max <= 0 || t2Max <= t1Max || t3Max <= t2Max) {
+            return alert("Batas nominal harus berurutan naik (Tier 1 < Tier 2 < Tier 3)!");
+        }
+
+        const btn = document.querySelector(`button[onclick='window.simpanBonusTim()']`);
+        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENYIMPAN...";
+        btn.disabled = true;
+
+        const payload = {
+            tipe: "TEAM_BONUS",
+            mode_bertingkat: true,
+            persen_tim: p1,
+            persen_reg: pReg,
+            tiers_mining: [
+                { max: t1Max, persen: p1 },
+                { max: t2Max, persen: p2 },
+                { max: t3Max, persen: p3 },
+                { max: null, persen: p4 }
+            ]
+        };
+
         try {
             const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "TEAM_BONUS")));
-            if(snap.empty) await addDoc(collection(db, "System_Config"), { tipe: "TEAM_BONUS", persen_tim: p });
-            else await updateDoc(doc(db, "System_Config", snap.docs[0].id), { persen_tim: p });
-            window.showToast("Pengaturan Bagi Hasil Disimpan!");
-        } catch(e) { alert("Gagal menyimpan pengaturan."); }
-        btn.innerHTML = "<i class='fa-solid fa-save'></i> SIMPAN PROPORSI"; btn.disabled = false;
+            if (snap.empty) await addDoc(collection(db, "System_Config"), payload);
+            else await updateDoc(doc(db, "System_Config", snap.docs[0].id), payload);
+            window.showToast("Skema Bagi Hasil REG & Skala MINING Disimpan!");
+            window.loadDataTim();
+        } catch(e) { alert("Gagal menyimpan pengaturan bagi hasil."); }
+
+        btn.innerHTML = "<i class='fa-solid fa-save'></i> SIMPAN SKEMA BAGI HASIL MITRA";
+        btn.disabled = false;
     };
 	
     window.kirimReward = async () => {
