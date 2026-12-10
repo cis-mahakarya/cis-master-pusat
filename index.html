@@ -778,7 +778,7 @@
         
         <button class='btn-main' onclick='simpanStatusWeb()' style='background:#ef4444;'><i class='fa-solid fa-save'></i> Simpan Status Web</button>
 
-      <button class='btn-main' onclick='simpanConfigApk()' style='background:#10b981;'><i class='fa-solid fa-save'></i> Simpan Konfigurasi APK</button></div>
+      </div>
 
       <!-- KOTAK KENDALI GRUP WHATSAPP -->
       <div class='card-panel' style='border-top: 2px solid #25d366; margin-bottom:20px;'>
@@ -1572,7 +1572,12 @@
         if(id === 'scr-miner' || id === 'scr-reward') window.loadUser();
         if(id === 'scr-bantuan') window.loadPesanBantuan();
         if(id === 'scr-ppob') { window.loadConfigPpob(); window.loadConfigStaking(); window.loadRiwayatPpob(); }
-        if(id === 'scr-likuiditas') window.loadLikuiditas();
+        if(id === 'scr-likuiditas') {
+            window.loadLikuiditas();
+            window.loadRekeningMaster();
+            window.loadRiwayatSetoranMaster();
+            if(!window._laporanSetoranAktif) { window._laporanSetoranAktif = true; window.loadLaporanSetoran(); }
+        }
         if(id === 'scr-autopromo') window.loadAutoPromo();
     };
     window.closeScreen = () => { document.querySelectorAll('.admin-screen').forEach(el => el.style.display = 'none'); document.getElementById('mainDashboard').style.display = 'block'; };
@@ -2025,6 +2030,16 @@
         } catch(e) { tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:red;'>Gagal memuat antrean.</td></tr>"; }
     };
 
+	window.simpanAutoWd = async () => {
+        let isAuto = document.getElementById('toggleAutoWd').checked;
+        try {
+            const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "AUTO_WD")));
+            if(snap.empty) await addDoc(collection(db, "System_Config"), { tipe: "AUTO_WD", is_active: isAuto });
+            else await updateDoc(doc(db, "System_Config", snap.docs[0].id), { is_active: isAuto });
+            showToast("Mode Auto WD Diperbarui!");
+        } catch(e) { alert("Gagal update setting Auto WD."); }
+    };
+	
     window.simpanAutoP2p = async () => {
         let isAuto = document.getElementById('toggleAutoP2p').checked;
         try { 
