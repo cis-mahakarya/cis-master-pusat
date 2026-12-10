@@ -2171,9 +2171,17 @@
 
     window.bukaModalLacak = (id) => { let user = allUsersData.find(u => u.id === id); if(user) { document.getElementById('trackUserTitle').innerText = user.username || user.email; document.getElementById('trackDevice').innerHTML = user.os_device ? `<i class='fa-solid fa-mobile-screen'></i> ${user.os_device}` : "Belum Ada Data"; document.getElementById('trackIP').innerHTML = user.ip_address ? `<i class='fa-solid fa-globe'></i> ${user.ip_address}` : "Menunggu User Login"; document.getElementById('trackLocation').innerHTML = user.lokasi ? `<i class='fa-solid fa-location-dot'></i> ${user.lokasi}` : "Menunggu User Login"; document.getElementById('trackISP').innerHTML = user.isp ? `<i class='fa-solid fa-wifi'></i> ${user.isp}` : "Menunggu User Login"; document.getElementById('modalLacakUser').style.display = 'flex'; } };
     
-    window.bukaModalEdit = (id) => { 
+    window.bukaModalEdit = async (id) => { 
         let user = allUsersData.find(u => u.id === id); 
-        if(user) { 
+        try {
+            const freshSnap = await getDocs(query(collection(db, "Akun_Publik"), where("__name__", "==", id)));
+            if (!freshSnap.empty) {
+                user = { id: freshSnap.docs[0].id, ...freshSnap.docs[0].data() };
+                const idx = allUsersData.findIndex(u => u.id === id);
+                if (idx !== -1) allUsersData[idx] = user;
+            }
+        } catch(e) { console.log("Gagal tarik data live, memakai cache lokal."); }
+        if(user) {
             document.getElementById('editDocId').value = id; 
             document.getElementById('editInpUser').value = user.username || ""; 
             document.getElementById('editInpEmail').value = user.email || ""; 
