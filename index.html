@@ -2314,10 +2314,65 @@
     window.togBlokir = async (id, stat) => { await updateDoc(doc(db, "Akun_Publik", id), { status_akun: stat }); loadUser(); };
     
     window.delUser = async (id) => { 
-        if(confirm("Hapus user ini secara permanen?")) { 
-            await deleteDoc(doc(db, "Akun_Publik", id)); 
-            loadUser(); 
-        } 
+        const targetObj = allUsersData.find(u => u.id === id) || {};
+        const targetUsername = (targetObj.username || "").trim();
+        const targetUserUpper = targetUsername.toUpperCase();
+        const cleanEmail = (targetObj.email || "").trim();
+
+        if(!confirm(`HAPUS PERMANEN akun [${targetUsername || cleanEmail || id}]?\nSeluruh stok token, kontrak Staking, riwayat transaksi, dan catatan terkait di Master Pusat juga akan ikut dibersihkan.`)) return;
+
+        try {
+            const hapusBatchByQuery = async (namaKol, fieldName, val) => {
+                if (!val) return;
+                const snap = await getDocs(query(collection(db, namaKol), where(fieldName, "==", val)));
+                const docs = snap.docs;
+                for (let i = 0; i < docs.length; i += 400) {
+                    const batch = writeBatch(db);
+                    docs.slice(i, i + 400).forEach(d => batch.delete(doc(db, namaKol, d.id)));
+                    await batch.commit();
+                }
+            };
+
+            await hapusBatchByQuery("Database_Token", "pemilik", cleanEmail);
+            await hapusBatchByQuery("Database_Token", "pemilik_username", targetUsername);
+            if (targetUserUpper && targetUserUpper !== targetUsername) {
+                await hapusBatchByQuery("Database_Token", "pemilik_username", targetUserUpper);
+            }
+            await hapusBatchByQuery("Mutasi_Mining", "email", cleanEmail);
+            await hapusBatchByQuery("Notifikasi_Personal", "email", cleanEmail);
+            await hapusBatchByQuery("Request_Withdraw", "email_pemohon", cleanEmail);
+            await hapusBatchByQuery("P2P_Order", "pembeli", cleanEmail);
+            await hapusBatchByQuery("P2P_Order", "penjual", cleanEmail);
+            await hapusBatchByQuery("Data_Staking", "email", cleanEmail);
+            await hapusBatchByQuery("Laporan_Setoran", "email", cleanEmail);
+            await hapusBatchByQuery("Transaksi_PPOB", "email", cleanEmail);
+            await hapusBatchByQuery("Pesan_Bantuan", "email", cleanEmail);
+            await hapusBatchByQuery("Donasi_USDT", "email", cleanEmail);
+
+            // Bersihkan catatan Mutasi_Pusat atas nama akun ini agar Audit Likuiditas tetap akurat
+            if (targetUsername || cleanEmail) {
+                const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const polaUser = targetUsername ? new RegExp(`\\b${escapeRegex(targetUsername)}\\b`, 'i') : null;
+                const snapMP = await getDocs(collection(db, "Mutasi_Pusat"));
+                const cocokDocs = snapMP.docs.filter(d => {
+                    const desk = String(d.data().deskripsi || "");
+                    return (polaUser && polaUser.test(desk)) || (cleanEmail && desk.toLowerCase().includes(cleanEmail.toLowerCase()));
+                });
+                for (let i = 0; i < cocokDocs.length; i += 400) {
+                    const batch = writeBatch(db);
+                    cocokDocs.slice(i, i + 400).forEach(d => batch.delete(doc(db, "Mutasi_Pusat", d.id)));
+                    await batch.commit();
+                }
+            }
+
+            await deleteDoc(doc(db, "Akun_Publik", id));
+            window.showToast(`Akun ${targetUsername || cleanEmail} & seluruh data terkait berhasil dihapus permanen!`);
+            window.loadUser();
+            if (typeof window.loadLikuiditas === "function") window.loadLikuiditas();
+            if (typeof window.loadConfigStaking === "function") window.loadConfigStaking();
+        } catch(e) {
+            alert("Gagal menghapus akun permanen: " + e.message);
+        }
     };
     
     window.resetUser = async (id, email) => { 
