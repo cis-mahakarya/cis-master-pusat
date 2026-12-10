@@ -1510,7 +1510,7 @@
 	
 <script type='module'>
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy, where, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy, where, onSnapshot, limit, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 	import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 	import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 	
@@ -2424,7 +2424,7 @@
 	window.toggleMasterReset = () => { let isUnlocked = document.getElementById('unlockReset').checked; let btn = document.getElementById('btnMasterReset'); if(isUnlocked) { btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; } else { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; } };
     window.masterReset = async () => { 
         if(!document.getElementById('unlockReset').checked) return alert("Buka kunci terlebih dahulu!"); 
-        if(!confirm("KONFIRMASI RESET MASSAL!\n\nAksi ini akan me-nol-kan seluruh saldo, mesin, produksi token, staking, PPOB, dan riwayat transaksi di semua akun member serta buku kas Master Pusat.\n\nAkun member, jaringan referral, daftar harga, nilai klaim, dan pengaturan sistem TETAP AMAN.\n\nLanjutkan?")) return; 
+        if(!confirm("KONFIRMASI RESET MASSAL!\n\nAksi ini akan me-nol-kan seluruh saldo, koin, kecepatan mesin, produksi token, staking, PPOB, dan riwayat transaksi di semua akun member serta buku kas Master Pusat.\n\nAkun member, jaringan referral, daftar harga, nilai klaim, dan pengaturan sistem TETAP AMAN.\n\nLanjutkan?")) return; 
         
         const PIN_MASTER = "2026";
         let pinInput = prompt("🔒 OTORISASI MASTER:\nMasukkan 4-Digit PIN Master untuk menjalankan Reset Massal:");
@@ -2433,68 +2433,57 @@
         if(prompt("Ketik 'RESET' untuk mengonfirmasi pembersihan data transaksi:") !== "RESET") return alert("Reset Massal dibatalkan."); 
         
         const btn = document.getElementById('btnMasterReset'); 
-        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MERESET SALDO & TRANSAKSI MASSAL..."; 
         btn.disabled = true; 
 
         try { 
             const resetStamp = Date.now();
 
-            // 1. Baca aturan pendaftaran aktif agar kondisi reset sama dengan aturan saat ini
+            // 1. Baca status aturan wajib aktivasi saja (speed & mesin dinol-kan murni agar tidak ada mesin otomatis jalan)
             let reqToken = false;
             let freeDays = 30;
-            let bonusSpeedReg = 0;
-
             const confSnap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "REGISTRATION")));
             if (!confSnap.empty) {
                 const c = confSnap.docs[0].data();
                 reqToken = c.req_token === true;
                 freeDays = c.free_days !== undefined ? c.free_days : 30;
-                bonusSpeedReg = parseFloat(c.bonus_speed) || 0;
             }
 
-            let expT = 0;
-            let sttAkun = "INACTIVE";
-            if (!reqToken) {
-                expT = resetStamp + (freeDays * 86400000);
-                sttAkun = "AKTIF";
-            }
+            let expT = reqToken ? 0 : (resetStamp + (freeDays * 86400000));
+            let sttAkun = reqToken ? "INACTIVE" : "AKTIF";
 
-            // 2. Reset nominal koin, saldo, dan mesin seluruh akun di Akun_Publik (akun & jaringan tetap utuh)
+            // 2. Reset massal Akun_Publik per 400 dokumen (Batch)
             const snapUsers = await getDocs(collection(db, "Akun_Publik"));
-            for (const d of snapUsers.docs) {
-                let mesinAwal = [];
-                if (bonusSpeedReg > 0) {
-                    mesinAwal.push({
-                        id_mesin: "FREE-" + Math.random().toString(36).substr(2, 5).toUpperCase(),
-                        nominal_beli: 0,
-                        speed_bawaan: bonusSpeedReg,
-                        expired_kontrak: resetStamp + ((freeDays || 30) * 86400000)
+            const userDocs = snapUsers.docs;
+            for (let i = 0; i < userDocs.length; i += 400) {
+                const chunk = userDocs.slice(i, i + 400);
+                const batch = writeBatch(db);
+                chunk.forEach(d => {
+                    batch.update(doc(db, "Akun_Publik", d.id), {
+                        saldo_vrsc: 0,
+                        saldo_rupiah: 0,
+                        saldo_usdt: 0,
+                        saldo_ppob: 0,
+                        saldo_vrsc_master: 0,
+                        saldo_rupiah_master: 0,
+                        kecepatan_hash: 0,
+                        daftar_mesin: [],
+                        expired_at: expT,
+                        status_akun: sttAkun,
+                        total_bonus_sponsor_vrsc: 0,
+                        total_pembelian_mesin: 0,
+                        histori_exp_mesin_terjauh: 0,
+                        last_checkin: 0,
+                        last_claim_reward: 0,
+                        biaya_aktivasi_current: 10000,
+                        device_id: "",
+                        reset_at: resetStamp
                     });
-                }
-
-                await updateDoc(doc(db, "Akun_Publik", d.id), {
-                    saldo_vrsc: 0,
-                    saldo_rupiah: 0,
-                    saldo_usdt: 0,
-                    saldo_ppob: 0,
-                    saldo_vrsc_master: 0,
-                    saldo_rupiah_master: 0,
-                    kecepatan_hash: bonusSpeedReg,
-                    daftar_mesin: mesinAwal,
-                    expired_at: expT,
-                    status_akun: sttAkun,
-                    total_bonus_sponsor_vrsc: 0,
-                    total_pembelian_mesin: 0,
-                    histori_exp_mesin_terjauh: 0,
-                    last_checkin: 0,
-                    last_claim_reward: 0,
-                    biaya_aktivasi_current: 10000,
-                    device_id: "",
-                    reset_at: resetStamp
                 });
+                btn.innerHTML = `<i class='fa-solid fa-spinner fa-spin'></i> MERESET AKUN (${Math.min(i + 400, userDocs.length)}/${userDocs.length})...`;
+                await batch.commit();
             }
 
-            // 3. Kosongkan seluruh koleksi produksi token & riwayat transaksi (System_Config, Config_Mining, Config_Marketplace, Akun_Admin TIDAK disentuh)
+            // 3. Kosongkan 12 koleksi transaksi per 400 dokumen (System_Config, Config_Mining, Config_Marketplace, Akun_Admin TETAP UTUH)
             const listKoleksiTransaksi = [
                 "Database_Token",
                 "Mutasi_Mining",
@@ -2512,12 +2501,17 @@
 
             for (const kol of listKoleksiTransaksi) {
                 const snap = await getDocs(collection(db, kol));
-                for (const d of snap.docs) {
-                    await deleteDoc(doc(db, kol, d.id));
+                const docs = snap.docs;
+                for (let i = 0; i < docs.length; i += 400) {
+                    const chunk = docs.slice(i, i + 400);
+                    const batch = writeBatch(db);
+                    chunk.forEach(d => batch.delete(doc(db, kol, d.id)));
+                    btn.innerHTML = `<i class='fa-solid fa-spinner fa-spin'></i> MEMBERSIHKAN ${kol} (${Math.min(i + 400, docs.length)}/${docs.length})...`;
+                    await batch.commit();
                 }
             }
 
-            alert("✅ RESET MASSAL SELESAI!\n\nSeluruh saldo, koin, token, staking, dan riwayat transaksi di Web Member & Master Pusat telah kembali ke Rp 0.\nAkun member, jaringan referral, daftar harga, nilai klaim, dan pengaturan sistem tetap aman.");
+            alert("✅ RESET MASSAL SELESAI!\n\nSeluruh saldo, koin, speed mesin, token, staking, dan riwayat transaksi di Web Member & Master Pusat telah kembali ke 0.\nAkun member, jaringan referral, daftar harga, nilai klaim, dan pengaturan sistem tetap aman.");
             window.location.reload();
         } catch(e) { 
             alert("Gagal memproses Reset Massal: " + e.message); 
