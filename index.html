@@ -2424,17 +2424,106 @@
 	window.toggleMasterReset = () => { let isUnlocked = document.getElementById('unlockReset').checked; let btn = document.getElementById('btnMasterReset'); if(isUnlocked) { btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; } else { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; } };
     window.masterReset = async () => { 
         if(!document.getElementById('unlockReset').checked) return alert("Buka kunci terlebih dahulu!"); 
-        if(!confirm("PERINGATAN SANGAT KERAS!\nSeluruh data member, token, dan riwayat akan DIHAPUS PERMANEN dari database.\nSistem kembali seperti baru diinstal. Lanjutkan?")) return; 
-        if(prompt("Ketik 'RESET' untuk konfirmasi penghancuran data:") !== "RESET") return alert("Master Reset dibatalkan."); 
+        if(!confirm("KONFIRMASI RESET MASSAL!\n\nAksi ini akan me-nol-kan seluruh saldo, mesin, produksi token, staking, PPOB, dan riwayat transaksi di semua akun member serta buku kas Master Pusat.\n\nAkun member, jaringan referral, daftar harga, nilai klaim, dan pengaturan sistem TETAP AMAN.\n\nLanjutkan?")) return; 
         
-        const btn = document.getElementById('btnMasterReset'); btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENGHANCURKAN & MEMBANGUN ULANG..."; btn.disabled = true; 
+        const PIN_MASTER = "2026";
+        let pinInput = prompt("🔒 OTORISASI MASTER:\nMasukkan 4-Digit PIN Master untuk menjalankan Reset Massal:");
+        if(pinInput === null) return;
+        if(pinInput.trim() !== PIN_MASTER) return alert("❌ PIN Otorisasi Salah! Reset Massal dibatalkan.");
+        if(prompt("Ketik 'RESET' untuk mengonfirmasi pembersihan data transaksi:") !== "RESET") return alert("Reset Massal dibatalkan."); 
+        
+        const btn = document.getElementById('btnMasterReset'); 
+        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MERESET SALDO & TRANSAKSI MASSAL..."; 
+        btn.disabled = true; 
+
         try { 
-            const snapU = await getDocs(collection(db, "Akun_Publik")); for (const d of snapU.docs) { await deleteDoc(doc(db, "Akun_Publik", d.id)); } 
-            await addDoc(collection(db, "Akun_Publik"), { username: "CIS01", email: "cis01@gmail.com", wa: "6281234567890", password: "admin", tx_pin: "123456", referred_by: "MASTER", saldo_vrsc: 0, kecepatan_hash: 0, expired_at: Date.now() + (365 * 86400000), status_akun: "AKTIF", created_at: serverTimestamp(), saldo_rupiah: 0, total_bonus_sponsor_vrsc: 0, device_id: "" });
-            const listKoleksi = [ "Database_Token", "Mutasi_Mining", "Mutasi_Pusat", "Notifikasi_Personal", "Notifikasi_Global", "Request_Withdraw", "Pesan_Bantuan", "System_Config" ]; 
-            for (const kol of listKoleksi) { const snap = await getDocs(collection(db, kol)); for (const d of snap.docs) { await deleteDoc(doc(db, kol, d.id)); } } 
-            alert("FACTORY RESET BERHASIL!\nDatabase bersih total. Akun Utama (CIS01) telah otomatis diciptakan."); window.location.reload();
-        } catch(e) { alert("Gagal total! Pastikan koneksi internet stabil."); btn.innerHTML = "<i class='fa-solid fa-triangle-exclamation'></i> ULANGI MASTER RESET"; btn.disabled = false; } 
+            const resetStamp = Date.now();
+
+            // 1. Baca aturan pendaftaran aktif agar kondisi reset sama dengan aturan saat ini
+            let reqToken = false;
+            let freeDays = 30;
+            let bonusSpeedReg = 0;
+
+            const confSnap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "REGISTRATION")));
+            if (!confSnap.empty) {
+                const c = confSnap.docs[0].data();
+                reqToken = c.req_token === true;
+                freeDays = c.free_days !== undefined ? c.free_days : 30;
+                bonusSpeedReg = parseFloat(c.bonus_speed) || 0;
+            }
+
+            let expT = 0;
+            let sttAkun = "INACTIVE";
+            if (!reqToken) {
+                expT = resetStamp + (freeDays * 86400000);
+                sttAkun = "AKTIF";
+            }
+
+            // 2. Reset nominal koin, saldo, dan mesin seluruh akun di Akun_Publik (akun & jaringan tetap utuh)
+            const snapUsers = await getDocs(collection(db, "Akun_Publik"));
+            for (const d of snapUsers.docs) {
+                let mesinAwal = [];
+                if (bonusSpeedReg > 0) {
+                    mesinAwal.push({
+                        id_mesin: "FREE-" + Math.random().toString(36).substr(2, 5).toUpperCase(),
+                        nominal_beli: 0,
+                        speed_bawaan: bonusSpeedReg,
+                        expired_kontrak: resetStamp + ((freeDays || 30) * 86400000)
+                    });
+                }
+
+                await updateDoc(doc(db, "Akun_Publik", d.id), {
+                    saldo_vrsc: 0,
+                    saldo_rupiah: 0,
+                    saldo_usdt: 0,
+                    saldo_ppob: 0,
+                    saldo_vrsc_master: 0,
+                    saldo_rupiah_master: 0,
+                    kecepatan_hash: bonusSpeedReg,
+                    daftar_mesin: mesinAwal,
+                    expired_at: expT,
+                    status_akun: sttAkun,
+                    total_bonus_sponsor_vrsc: 0,
+                    total_pembelian_mesin: 0,
+                    histori_exp_mesin_terjauh: 0,
+                    last_checkin: 0,
+                    last_claim_reward: 0,
+                    biaya_aktivasi_current: 10000,
+                    device_id: "",
+                    reset_at: resetStamp
+                });
+            }
+
+            // 3. Kosongkan seluruh koleksi produksi token & riwayat transaksi (System_Config, Config_Mining, Config_Marketplace, Akun_Admin TIDAK disentuh)
+            const listKoleksiTransaksi = [
+                "Database_Token",
+                "Mutasi_Mining",
+                "Mutasi_Pusat",
+                "Notifikasi_Personal",
+                "Notifikasi_Global",
+                "Request_Withdraw",
+                "P2P_Order",
+                "Data_Staking",
+                "Laporan_Setoran",
+                "Transaksi_PPOB",
+                "Pesan_Bantuan",
+                "Donasi_USDT"
+            ];
+
+            for (const kol of listKoleksiTransaksi) {
+                const snap = await getDocs(collection(db, kol));
+                for (const d of snap.docs) {
+                    await deleteDoc(doc(db, kol, d.id));
+                }
+            }
+
+            alert("✅ RESET MASSAL SELESAI!\n\nSeluruh saldo, koin, token, staking, dan riwayat transaksi di Web Member & Master Pusat telah kembali ke Rp 0.\nAkun member, jaringan referral, daftar harga, nilai klaim, dan pengaturan sistem tetap aman.");
+            window.location.reload();
+        } catch(e) { 
+            alert("Gagal memproses Reset Massal: " + e.message); 
+            btn.innerHTML = "<i class='fa-solid fa-triangle-exclamation'></i> EKSEKUSI MASTER RESET"; 
+            btn.disabled = false; 
+        } 
     };
 
     window.loadMarketPrice = async () => {
