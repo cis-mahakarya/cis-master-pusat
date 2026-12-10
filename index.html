@@ -4743,7 +4743,11 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 let sttPesan = document.getElementById('liqPesan');
                 let cardLatar = sttBox.parentElement;
 
-                if (selisih >= totalKewajibanTunai && selisih > 0) {
+                if (selisih === 0 && totalKewajibanTunai === 0) {
+                    sttBox.innerText = "SIAP OPERASI (BERSIH)";
+                    sttBox.style.color = "#38bdf8"; cardLatar.style.borderColor = "#38bdf8";
+                    sttPesan.innerText = "Belum ada arus kas maupun kewajiban PPOB/Staking yang berjalan.";
+                } else if (selisih >= totalKewajibanTunai && selisih > 0) {
                     sttBox.innerText = "SISTEM SEHAT";
                     sttBox.style.color = "#4ade80"; cardLatar.style.borderColor = "#4ade80";
                     sttPesan.innerText = `Kas Bersih: Rp ${selisih.toLocaleString('id-ID')} | Kewajiban PPOB+Staking: Rp ${totalKewajibanTunai.toLocaleString('id-ID')} (Aman)`;
