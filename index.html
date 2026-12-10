@@ -2217,7 +2217,7 @@
         const vrsc = getFloatVal('editInpSaldoVrsc'); 
         const totalBeliDewa = parseInt(document.getElementById('editInpTotalBeli').value.replace(/\./g, '')) || 0;
 		const rp = parseInt(document.getElementById('editInpSaldoRp').value.replace(/\./g, '')) || 0; 
-        const usdtPpob = parseFloat(document.getElementById('editInpSaldoPpob').value) || 0; 
+        const saldoPpobBaru = parseInt(document.getElementById('editInpSaldoPpob').value.replace(/\./g, '')) || 0; 
         const spd = getFloatVal('editInpSpeed');
         
         // MESIN PENERJEMAH: Konversi balik dari Tanggal Kalender ke MiliDetik (MS)
@@ -2397,7 +2397,23 @@
             await hapusByQuery("Transaksi_PPOB", "email", cleanEmail);
             await hapusByQuery("Pesan_Bantuan", "email", cleanEmail);
             await hapusByQuery("Donasi_USDT", "email", cleanEmail);
-            
+
+			// Sapu bersih catatan Mutasi_Pusat atas nama akun ini agar Audit Likuiditas & Buku Kas ikut bersih
+            const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const polaUser = targetUsername ? new RegExp(`\\b${escapeRegex(targetUsername)}\\b`, 'i') : null;
+            const snapMutasiPusat = await getDocs(collection(db, "Mutasi_Pusat"));
+            for (const d of snapMutasiPusat.docs) {
+                const desk = String(d.data().deskripsi || "");
+                const cocokUser = polaUser ? polaUser.test(desk) : false;
+                const cocokEmail = cleanEmail ? desk.toLowerCase().includes(cleanEmail.toLowerCase()) : false;
+                if (cocokUser || cocokEmail) {
+                    await deleteDoc(doc(db, "Mutasi_Pusat", d.id));
+                }
+            }
+
+            if (typeof window.loadLikuiditas === "function") window.loadLikuiditas();
+            if (typeof window.loadConfigStaking === "function") window.loadConfigStaking();
+			
             window.showToast(`PEMUTIHAN SUKSES! Akun ${targetUsername || cleanEmail} kembali seperti baru daftar.`); 
             window.loadUser(); 
         } catch(e) { 
