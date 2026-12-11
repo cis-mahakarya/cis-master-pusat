@@ -1473,6 +1473,10 @@
                     <div class='calc-title' style='color:#facc15;'>STAKING TERKUNCI <button onclick='let el=document.getElementById("rincianStakingLocked"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #facc15; color:#facc15; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
                     <div class='calc-val' id='liqStakingLocked' style='color:#facc15; font-size:1.05rem;'>Rp 0</div>
                 </div>
+				<div class='calc-item' style='grid-column: 1 / -1; border-color:#a855f7; background:rgba(168, 85, 247, 0.1);'>
+                    <div class='calc-title' style='color:#c084fc;'>TOTAL SALDO STOK MITRA BEREDAR <button onclick='let el=document.getElementById("rincianStokMitra"); el.style.display = el.style.display==="none" ? "block" : "none";' style='background:transparent; border:1px solid #c084fc; color:#c084fc; padding:2px 6px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-left:5px;'><i class='fa-solid fa-eye'></i> Cek</button></div>
+                    <div class='calc-val' id='liqStokMitraBeredar' style='color:#c084fc; font-size:1.15rem;'>Rp 0</div>
+                </div>
             </div>
             
             <!-- Rincian Pemegang Saldo & Kontrak Staking (Hidden) -->
@@ -1480,7 +1484,8 @@
             <div id='rincianVirtualVrsc' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #fbbf24; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
             <div id='rincianVirtualPpob' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #10b981; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
             <div id='rincianStakingLocked' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #facc15; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
-        </div>
+        	<div id='rincianStokMitra' style='display:none; background:rgba(0,0,0,0.5); border:1px dashed #a855f7; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.7rem; max-height:200px; overflow-y:auto;'></div>
+		</div>
 
         <!-- KARTU 4: SIRKULASI P2P (PAPAN SKOR) -->
         <div class='card-panel' style='border-top: 2px solid #0ea5e9;'>
@@ -5168,10 +5173,10 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             try {
                 let inflowPusat = 0; let outflowWd = 0; let outflowPpob = 0;
                 let saldoIdrBeredar = 0; let saldoVrscBeredar = 0; let saldoPpobBeredar = 0;
-                let totalStakingLocked = 0; let totalP2p = 0;
+                let totalStakingLocked = 0; let totalP2p = 0; let saldoStokMitraBeredar = 0;
                 
                 let htmlInflow = ""; let htmlOutflow = "";
-                let htmlIdr = ""; let htmlVrsc = ""; let htmlPpob = ""; let htmlStaking = "";
+                let htmlIdr = ""; let htmlVrsc = ""; let htmlPpob = ""; let htmlStaking = ""; let htmlMitra = "";
 
                 // 1. Hitung Inflow Nyata & Outflow WD
                 const snapMutasi = await getDocs(collection(db, "Mutasi_Pusat"));
@@ -5213,7 +5218,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
 
                 // 3. Hitung Beban Hutang Beredar (IDR, VRSC, dan Saldo PPOB Asli)
                 const snapUsers = await getDocs(collection(db, "Akun_Publik"));
-                let arrIdr = []; let arrVrsc = []; let arrPpob = [];
+                let arrIdr = []; let arrVrsc = []; let arrPpob = []; let arrMitra = [];
 
                 snapUsers.forEach(d => {
                     let u = d.data();
@@ -5229,6 +5234,9 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         if (tIdr > 0) arrIdr.push({id: d.id, user: u.username || u.email, val: tIdr});
                         if (tVrsc > 0) arrVrsc.push({id: d.id, user: u.username || u.email, val: tVrsc});
                         if (tPpob > 0) arrPpob.push({id: d.id, user: u.username || u.email, val: tPpob});
+						let tMitra = Number(u.saldo_stok_mitra) || 0;
+                        saldoStokMitraBeredar += tMitra;
+                        if (tMitra > 0) arrMitra.push({id: d.id, user: u.username || u.email, val: tMitra});
                     }
                 });
 
@@ -5308,6 +5316,17 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 document.getElementById('liqBeredarVrsc').innerText = saldoVrscBeredar.toFixed(4);
                 if (document.getElementById('liqBeredarPpob')) document.getElementById('liqBeredarPpob').innerText = "Rp " + saldoPpobBeredar.toLocaleString('id-ID');
                 if (document.getElementById('liqStakingLocked')) document.getElementById('liqStakingLocked').innerText = "Rp " + totalStakingLocked.toLocaleString('id-ID');
+				arrMitra.sort((a, b) => b.val - a.val);
+                arrMitra.forEach(u => {
+                    htmlMitra += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
+                        <span style="color:#e2e8f0; font-size:0.75rem;"><i class="fa-solid fa-store" style="color:#c084fc;"></i> ${u.user}</span>
+                        <div style="text-align:right;">
+                            <b style="color:#c084fc;">Rp ${u.val.toLocaleString('id-ID')}</b><br>
+                            <button onclick='window.resetSaldoVirtual("${u.id}", "MITRA")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-eraser"></i> Nol-kan</button>
+                        </div>
+                    </div>`;
+                });
+                if (document.getElementById('liqStokMitraBeredar')) document.getElementById('liqStokMitraBeredar').innerText = "Rp " + saldoStokMitraBeredar.toLocaleString('id-ID');
                 document.getElementById('liqTotalP2p').innerText = "Rp " + totalP2p.toLocaleString('id-ID');
 
                 document.getElementById('rincianInflow').innerHTML = htmlInflow || "<div style='text-align:center; color:#64748b;'>Belum ada riwayat.</div>";
@@ -5316,6 +5335,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 document.getElementById('rincianVirtualVrsc').innerHTML = htmlVrsc || "<div style='text-align:center; color:#64748b;'>Bersih.</div>";
                 if (document.getElementById('rincianVirtualPpob')) document.getElementById('rincianVirtualPpob').innerHTML = htmlPpob || "<div style='text-align:center; color:#64748b;'>Belum ada saldo PPOB mengendap.</div>";
                 if (document.getElementById('rincianStakingLocked')) document.getElementById('rincianStakingLocked').innerHTML = htmlStaking || "<div style='text-align:center; color:#64748b;'>Belum ada kontrak Staking terkunci.</div>";
+				if (document.getElementById('rincianStokMitra')) document.getElementById('rincianStokMitra').innerHTML = htmlMitra || "<div style='text-align:center; color:#64748b;'>Belum ada saldo stok mitra beredar.</div>";
 
                 let sttBox = document.getElementById('liqStatus');
                 let sttPesan = document.getElementById('liqPesan');
@@ -5360,6 +5380,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 if (jenis === "IDR") { updates.saldo_rupiah = 0; updates.saldo_rupiah_master = 0; } 
                 else if (jenis === "VRSC") { updates.saldo_vrsc = 0; updates.saldo_vrsc_master = 0; }
                 else if (jenis === "PPOB") { updates.saldo_ppob = 0; }
+				else if (jenis === "MITRA") { updates.saldo_stok_mitra = 0; }
                 else if (jenis === "USDT") { updates.saldo_usdt = 0; }
                 
                 await updateDoc(doc(db, "Akun_Publik", userId), updates);
