@@ -1326,7 +1326,47 @@
 	<div class='admin-screen' id='scr-likuiditas'>
     <div class='screen-header'><div class='btn-back' onclick='closeScreen()'><i class='fa-solid fa-arrow-left'></i></div> Audit Likuiditas & Setoran Tim</div>
     <div class='screen-content'>
-        
+
+		<!-- KARTU 0: MONITOR REAL-TIME LIQUIDITY POOL (MITRA - STAKING - PPOB) -->
+        <div class='live-dashboard' style='border-color:#38bdf8; background: radial-gradient(circle at top right, #0c2a44, #0b0f19); margin-bottom: 20px;'>
+            <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;'>
+                <h3 style='margin:0; color:#38bdf8; font-size:1rem;'><i class='fa-solid fa-water'></i> LIVE LIQUIDITY POOL (BUKU BESAR PUSAT)</h3>
+                <span id='lpStatusPulse' style='font-size:0.65rem; background:rgba(56, 189, 248, 0.15); border:1px solid #38bdf8; padding:4px 10px; border-radius:15px; color:#38bdf8; font-weight:bold;'><span class='status-dot dot-online'></span> REAL-TIME SYNC</span>
+            </div>
+            <p style='font-size:0.72rem; color:#94a3b8; margin:0 0 14px 0;'>Pemantauan langsung dokumen <b>System_Config/liquidity_pool</b>. Pembaruan terakhir: <b id='lpLastUpdate' style='color:#e2e8f0;'>-</b></p>
+
+            <div class='calc-grid' style='grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px;'>
+                <div class='calc-item' style='border-color:#4ade80; background:rgba(16, 185, 129, 0.08);'>
+                    <div class='calc-title' style='color:#4ade80;'>KAS MASUK MITRA TOTAL</div>
+                    <div class='calc-val' id='lpKasMasukMitra' style='color:#4ade80;'>Rp 0</div>
+                </div>
+                <div class='calc-item' style='border-color:#38bdf8; background:rgba(56, 189, 248, 0.08);'>
+                    <div class='calc-title' style='color:#38bdf8;'>CADANGAN STAKING (<span id='lpPersenAlokasi'>70</span>%)</div>
+                    <div class='calc-val' id='lpCadanganStaking' style='color:#38bdf8;'>Rp 0</div>
+                </div>
+                <div class='calc-item' style='border-color:#facc15; background:rgba(250, 204, 21, 0.08);'>
+                    <div class='calc-title' style='color:#facc15;'>STAKING AKTIF BERJALAN</div>
+                    <div class='calc-val' id='lpStakingBerjalan' style='color:#facc15;'>Rp 0</div>
+                </div>
+                <div class='calc-item' style='border-color:#a855f7; background:rgba(168, 85, 247, 0.08);'>
+                    <div class='calc-title' style='color:#c084fc;'>SISA KUOTA POOL STAKING</div>
+                    <div class='calc-val' id='lpSisaKuotaStaking' style='color:#c084fc;'>Rp 0</div>
+                </div>
+                <div class='calc-item' style='border-color:#2ecc71; background:rgba(46, 204, 113, 0.08);'>
+                    <div class='calc-title' style='color:#2ecc71;'>SALDO DEPOSIT DIGIFLAZZ</div>
+                    <div class='calc-val' id='lpDepositDigiflazz' style='color:#2ecc71;'>Rp 0</div>
+                </div>
+                <div class='calc-item' style='border-color:#ef4444; background:rgba(239, 68, 68, 0.08);'>
+                    <div class='calc-title' style='color:#f87171;'>KEWAJIBAN PPOB MEMBER</div>
+                    <div class='calc-val' id='lpKewajibanPpob' style='color:#f87171;'>Rp 0</div>
+                </div>
+            </div>
+
+            <div id='lpKesehatanPpob' style='background:rgba(0,0,0,0.45); border:1px dashed #38bdf8; border-radius:8px; padding:10px 12px; font-size:0.75rem; text-align:center; color:#cbd5e1;'>
+                Menghubungkan ke dokumen liquidity_pool...
+            </div>
+        </div>
+		
         <!-- KARTU 1A: PENGATURAN REKENING PUSAT -->
         <div class='card-panel' style='border-top: 2px solid #38bdf8; margin-bottom: 20px;'>
             <h4 style='margin-top:0; color:#38bdf8;'><i class='fa-solid fa-building-columns'></i> 1A. Pengaturan Rekening Pusat</h4>
@@ -1650,6 +1690,7 @@
             window.loadDaftarMitraDropdown();
 			window.loadRiwayatSetoranMaster();
             if(!window._laporanSetoranAktif) { window._laporanSetoranAktif = true; window.loadLaporanSetoran(); }
+			if(!window._liquidityPoolAktif) { window._liquidityPoolAktif = true; window.initMonitorLiquidityPool(); }
         }
         if(id === 'scr-autopromo') window.loadAutoPromo();
     };
@@ -5198,6 +5239,71 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             } catch(e) { alert("Gagal mereset saldo."); }
         };
 
+		// --- MONITOR REAL-TIME DOKUMEN System_Config/liquidity_pool ---
+        window.initMonitorLiquidityPool = () => {
+            const poolRef = doc(db, "System_Config", "liquidity_pool");
+            onSnapshot(poolRef, (snap) => {
+                const elPulse = document.getElementById('lpStatusPulse');
+                const elLast = document.getElementById('lpLastUpdate');
+                const elBox = document.getElementById('lpKesehatanPpob');
+
+                if (!snap.exists()) {
+                    if (elPulse) elPulse.innerHTML = "<span class='status-dot dot-offline'></span> BELUM INISIALISASI";
+                    if (elLast) elLast.innerText = "Dokumen belum dibuat";
+                    if (elBox) {
+                        elBox.style.borderColor = "#f59e0b";
+                        elBox.innerHTML = "<b style='color:#fbbf24;'><i class='fa-solid fa-triangle-exclamation'></i> Dokumen liquidity_pool belum terbentuk.</b> Buka menu <b>Pusat PPOB</b> lalu klik <b>Simpan Pengaturan Kontrak Aset</b> satu kali untuk inisialisasi.";
+                    }
+                    return;
+                }
+
+                const d = snap.data();
+                const kasMasuk = Number(d.kas_masuk_mitra_total) || 0;
+                const persenAlokasi = d.persen_alokasi_staking !== undefined ? Number(d.persen_alokasi_staking) : 70;
+                const cadanganStaking = Number(d.alokasi_cadangan_staking) || 0;
+                const stakingBerjalan = Number(d.staking_aktif_berjalan) || 0;
+                const sisaKuotaStaking = Math.max(0, cadanganStaking - stakingBerjalan);
+                const depositDigiflazz = Number(d.saldo_deposit_digiflazz) || 0;
+                const kewajibanPpob = Number(d.kewajiban_ppob_member) || 0;
+                const selisihPpob = depositDigiflazz - kewajibanPpob;
+
+                if (elPulse) elPulse.innerHTML = "<span class='status-dot dot-online'></span> LIVE TERHUBUNG";
+                if (elLast) elLast.innerHTML = d.updated_at ? formatTanggalJam(d.updated_at) : "Baru saja";
+
+                const setVal = (id, txt, clr) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.innerText = txt;
+                        if (clr) el.style.color = clr;
+                    }
+                };
+
+                setVal('lpKasMasukMitra', "Rp " + kasMasuk.toLocaleString('id-ID'));
+                setVal('lpPersenAlokasi', persenAlokasi);
+                setVal('lpCadanganStaking', "Rp " + cadanganStaking.toLocaleString('id-ID'));
+                setVal('lpStakingBerjalan', "Rp " + stakingBerjalan.toLocaleString('id-ID'));
+                setVal('lpSisaKuotaStaking', "Rp " + sisaKuotaStaking.toLocaleString('id-ID'), sisaKuotaStaking > 0 ? "#4ade80" : "#ef4444");
+                setVal('lpDepositDigiflazz', "Rp " + depositDigiflazz.toLocaleString('id-ID'));
+                setVal('lpKewajibanPpob', "Rp " + kewajibanPpob.toLocaleString('id-ID'));
+
+                if (elBox) {
+                    if (depositDigiflazz === 0 && kewajibanPpob === 0) {
+                        elBox.style.borderColor = "#38bdf8";
+                        elBox.innerHTML = "<b style='color:#38bdf8;'>STATUS PPOB: SIAP OPERASI</b> — Klik <b>Tembak Server API</b> di menu Pusat PPOB untuk sinkronisasi saldo Digiflazz terbaru.";
+                    } else if (selisihPpob >= 0) {
+                        elBox.style.borderColor = "#4ade80";
+                        elBox.innerHTML = `<b style='color:#4ade80;'><i class='fa-solid fa-shield-check'></i> LIKUIDITAS PPOB 100% AMAN (SURPLUS Rp ${selisihPpob.toLocaleString('id-ID')})</b><br/><span style='color:#94a3b8; font-size:0.68rem;'>Saldo Digiflazz mencukupi seluruh kewajiban saldo PPOB member.</span>`;
+                    } else {
+                        elBox.style.borderColor = "#ef4444";
+                        elBox.innerHTML = `<b style='color:#ef4444;'><i class='fa-solid fa-triangle-exclamation'></i> DEFISIT DEPOSIT DIGIFLAZZ: KURANG Rp ${Math.abs(selisihPpob).toLocaleString('id-ID')}</b><br/><span style='color:#fca5a5; font-size:0.68rem;'>Segera Top Up saldo server Digiflazz atau cek ulang saldo API agar transaksi PPOB member tidak gagal.</span>`;
+                    }
+                }
+            }, (err) => {
+                const elBox = document.getElementById('lpKesehatanPpob');
+                if (elBox) elBox.innerHTML = `<span style='color:#ef4444;'>Gagal membaca liquidity_pool: ${err.message}</span>`;
+            });
+        };
+	
         // --- MESIN PENGATURAN REKENING MASTER ---
         window.loadRekeningMaster = async () => {
             try {
