@@ -4780,14 +4780,34 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         waktu_acc: serverTimestamp()
                     });
 
-                    if (poolTx.exists() && modalProvider > 0) {
-                        const saldoLama = Number(poolTx.data().saldo_deposit_digiflazz) || 0;
-                        tx.update(poolRef, {
-                            saldo_deposit_digiflazz: Math.max(0, saldoLama - modalProvider),
-                            updated_at: serverTimestamp()
-                        });
-                    }
-                });
+                    const trxData = trxTx.data();
+                    const bayarMember = Number(trxData.harga_bayar || trxData.harga_jual || hargaBayar) || 0;
+                    const marginRp = bayarMember - modalProvider;
+                    const saldoLama = poolTx.exists() ? (Number(poolTx.data().saldo_deposit_digiflazz) || 0) : 0;
+                    const saldoSesudah = Math.max(0, saldoLama - modalProvider);
+
+                    tx.set(poolRef, {
+                        saldo_deposit_digiflazz: saldoSesudah,
+                        updated_at: serverTimestamp()
+                    }, { merge: true });
+
+                    tx.set(doc(collection(db, "Mutasi_PPOB_Provider")), {
+                        tipe: "TRANSAKSI_KELUAR",
+                        arus: "OUT",
+                        trx_id: id,
+                        username: trxData.username || email,
+                        produk: `${trxData.jenis || "PPOB"} ${trxData.nominal || ""}`.trim(),
+                        tujuan: trxData.target || trxData.tujuan || "-",
+                        sn: snInput || "-",
+                        nominal_member: bayarMember,
+                        nominal_provider: modalProvider,
+                        margin_rp: marginRp,
+                        saldo_sebelum: saldoLama,
+                        saldo_sesudah: saldoSesudah,
+                        keterangan: `${trxData.username || email} • ${trxData.jenis || "PPOB"} ${trxData.nominal || ""} (${trxData.target || trxData.tujuan || "-"})`,
+                        waktu: serverTimestamp(),
+                        timestamp_local: Date.now()
+                    });
 
                 await addDoc(collection(db, "Notifikasi_Personal"), {
                     email: email,
@@ -5349,24 +5369,202 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
 
 		// --- MONITOR REAL-TIME DOKUMEN System_Config/liquidity_pool ---
 
-			window.updateSaldoPpobManual = async () => {
+			window.topupSaldoPpobManual = async () => {
+            const inpNom = prompt("Masukkan Nominal Top Up / Tambah Deposit ke Aplikasi Jelita Reload (Rp):", "500000");
+            if (inpNom === null) return;
+            const nominal = parseInt(inpNom.replace(/[^0-9]/g, ''), 10);
+            if (isNaN(nominal) || nominal <= 0) return alert("Nominal top up harus lebih dari 0!");
+
+            const catatan = prompt("Catatan Top Up (opsional, misal: Transfer BCA ke Jelita Reload):", "Top Up Deposit Jelita Reload");
+            if (catatan === null) return;
+
+            try {
+                await runTransaction(db, async (tx) => {
+                    const poolRef = doc(db, "System_Config", "liquidity_pool");
+                    const poolTx = await tx.get(poolRef);
+                    const saldoLama = poolTx.exists() ? (Number(poolTx.data().saldo_deposit_digiflazz) || 0) : 0;
+                    const saldoBaru = saldoLama + nominal;
+
+                    tx.set(poolRef, {
+                        saldo_deposit_digiflazz: saldoBaru,
+                        sumber_saldo_ppob: "MANUAL_JELITA",
+                        updated_at: serverTimestamp()
+                    }, { merge: true });
+
+                    tx.set(doc(collection(db, "Mutasi_PPOB_Provider")), {
+                        tipe: "TOPUP_PROVIDER",
+                        arus: "IN",
+                        trx_id: "",
+                        username: "ADMIN",
+                        produk: "TOP UP DEPOSIT",
+                        tujuan: "Jelita Reload",
+                        sn: "-",
+                        nominal_member: 0,
+                        nominal_provider: nominal,
+                        margin_rp: 0,
+                        saldo_sebelum: saldoLama,
+                        saldo_sesudah: saldoBaru,
+                        keterangan: catatan.trim() || "Top Up Deposit Jelita Reload",
+                        waktu: serverTimestamp(),
+                        timestamp_local: Date.now()
+                    });
+                });
+                window.showToast(`Top Up +Rp ${nominal.toLocaleString('id-ID')} tercatat di Buku Besar PPOB!`);
+                if (document.getElementById('modalBukuBesarPpob')?.style.display === 'flex') window.loadBukuBesarPpob();
+            } catch (e) {
+                alert("Gagal mencatat top up Jelita: " + e.message);
+            }
+        };
+
+        window.updateSaldoPpobManual = async () => {
             const elSaatIni = document.getElementById('lpDepositDigiflazz');
             const angkaLama = elSaatIni ? elSaatIni.innerText.replace(/[^0-9]/g, '') : "0";
-            const inputBaru = prompt("Masukkan Saldo Aktual Aplikasi Jelita Reload / Server PPOB saat ini (Rp):", angkaLama);
+            const inputBaru = prompt("Rekonsiliasi: Masukkan Saldo Aktual Aplikasi Jelita Reload saat ini (Rp):", angkaLama);
             if (inputBaru === null) return;
 
             const saldoBaru = parseInt(inputBaru.replace(/[^0-9]/g, ''), 10);
             if (isNaN(saldoBaru) || saldoBaru < 0) return alert("Masukkan angka nominal yang valid!");
 
+            const catatan = prompt("Alasan penyesuaian/rekonsiliasi saldo (opsional):", "Penyesuaian / Rekonsiliasi Saldo Jelita Reload");
+            if (catatan === null) return;
+
             try {
-                await setDoc(doc(db, "System_Config", "liquidity_pool"), {
-                    saldo_deposit_digiflazz: saldoBaru,
-                    sumber_saldo_ppob: "MANUAL_JELITA",
-                    updated_at: serverTimestamp()
-                }, { merge: true });
-                window.showToast(`Saldo Server PPOB diperbarui ke Rp ${saldoBaru.toLocaleString('id-ID')}`);
+                await runTransaction(db, async (tx) => {
+                    const poolRef = doc(db, "System_Config", "liquidity_pool");
+                    const poolTx = await tx.get(poolRef);
+                    const saldoLama = poolTx.exists() ? (Number(poolTx.data().saldo_deposit_digiflazz) || 0) : 0;
+                    const selisih = saldoBaru - saldoLama;
+
+                    tx.set(poolRef, {
+                        saldo_deposit_digiflazz: saldoBaru,
+                        sumber_saldo_ppob: "MANUAL_JELITA",
+                        updated_at: serverTimestamp()
+                    }, { merge: true });
+
+                    tx.set(doc(collection(db, "Mutasi_PPOB_Provider")), {
+                        tipe: "KOREKSI_SALDO",
+                        arus: selisih >= 0 ? "IN" : "OUT",
+                        trx_id: "",
+                        username: "ADMIN",
+                        produk: "REKONSILIASI",
+                        tujuan: "Jelita Reload",
+                        sn: "-",
+                        nominal_member: 0,
+                        nominal_provider: Math.abs(selisih),
+                        margin_rp: 0,
+                        saldo_sebelum: saldoLama,
+                        saldo_sesudah: saldoBaru,
+                        keterangan: `${catatan.trim() || "Rekonsiliasi Saldo"} (Dari Rp ${saldoLama.toLocaleString('id-ID')} → Rp ${saldoBaru.toLocaleString('id-ID')})`,
+                        waktu: serverTimestamp(),
+                        timestamp_local: Date.now()
+                    });
+                });
+                window.showToast(`Saldo Server PPOB disamakan ke Rp ${saldoBaru.toLocaleString('id-ID')}`);
+                if (document.getElementById('modalBukuBesarPpob')?.style.display === 'flex') window.loadBukuBesarPpob();
             } catch (e) {
                 alert("Gagal memperbarui saldo server PPOB: " + e.message);
+            }
+        };
+
+        window.openBukuBesarPpob = () => {
+            document.getElementById('modalBukuBesarPpob').style.display = 'flex';
+            window.loadBukuBesarPpob();
+        };
+
+        window.loadBukuBesarPpob = async () => {
+            const tbody = document.getElementById('tblBukuBesarPpob');
+            if (!tbody) return;
+            tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:20px; color:#94a3b8;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat mutasi buku besar PPOB...</td></tr>";
+
+            try {
+                const poolSnap = await getDoc(doc(db, "System_Config", "liquidity_pool"));
+                const saldoSekarang = poolSnap.exists() ? (Number(poolSnap.data().saldo_deposit_digiflazz) || 0) : 0;
+                const elSaldoNow = document.getElementById('bbPpobSaldoSaatIni');
+                if (elSaldoNow) elSaldoNow.innerText = "Rp " + saldoSekarang.toLocaleString('id-ID');
+
+                const snap = await getDocs(collection(db, "Mutasi_PPOB_Provider"));
+                let allRows = [];
+                let monthSet = new Set();
+
+                snap.forEach(d => {
+                    const x = d.data();
+                    const ms = Number(x.timestamp_local) || (x.waktu?.seconds ? x.waktu.seconds * 1000 : 0);
+                    let mKey = "";
+                    if (ms > 0) {
+                        const dt = new Date(ms);
+                        mKey = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, '0');
+                        monthSet.add(mKey);
+                    }
+                    allRows.push({ id: d.id, ms, mKey, ...x });
+                });
+
+                const selFilter = document.getElementById('filterBulanBukuPpob');
+                const prevFilter = selFilter ? selFilter.value : "ALL";
+                const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+                if (selFilter) {
+                    let optHtml = "<option value='ALL'>Semua Periode</option>";
+                    sortedMonths.forEach(m => {
+                        const [yyyy, mm] = m.split("-");
+                        const mName = new Date(yyyy, parseInt(mm, 10) - 1, 1).toLocaleString('id-ID', { month: 'long', year: 'numeric' });
+                        optHtml += `<option value='${m}' ${m === prevFilter ? 'selected' : ''}>${mName}</option>`;
+                    });
+                    selFilter.innerHTML = optHtml;
+                }
+                const activeFilter = selFilter ? selFilter.value : "ALL";
+
+                const rows = allRows
+                    .filter(r => activeFilter === "ALL" || r.mKey === activeFilter)
+                    .sort((a, b) => b.ms - a.ms);
+
+                let totalTopup = 0;
+                let totalModalKeluar = 0;
+                let totalMargin = 0;
+                let html = "";
+
+                rows.forEach(r => {
+                    const nomProv = Number(r.nominal_provider) || 0;
+                    const nomMem = Number(r.nominal_member) || 0;
+                    const margin = Number(r.margin_rp) || 0;
+                    const sAkhir = Number(r.saldo_sesudah) || 0;
+                    const wktStr = r.ms > 0 ? new Date(r.ms).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+
+                    if (r.tipe === "TOPUP_PROVIDER") totalTopup += nomProv;
+                    if (r.tipe === "TRANSAKSI_KELUAR") {
+                        totalModalKeluar += nomProv;
+                        totalMargin += margin;
+                    }
+
+                    let badge = "<span class='badge bg-dark'>MUTASI</span>";
+                    if (r.tipe === "TOPUP_PROVIDER") badge = "<span class='badge bg-green'>TOP UP JELITA</span>";
+                    else if (r.tipe === "TRANSAKSI_KELUAR") badge = "<span class='badge bg-red'>ORDER PPOB</span>";
+                    else if (r.tipe === "KOREKSI_SALDO") badge = "<span class='badge bg-yellow'>REKONSILIASI</span>";
+
+                    const isMasuk = r.arus === "IN";
+                    const arusColor = isMasuk ? "#4ade80" : "#f87171";
+                    const arusSign = isMasuk ? "+" : "-";
+
+                    const infoMember = r.tipe === "TRANSAKSI_KELUAR"
+                        ? `<span style='color:#e2e8f0;'>Rp ${nomMem.toLocaleString('id-ID')}</span><br/><span style='font-size:0.68rem; color:${margin >= 0 ? '#facc15' : '#ef4444'};'>Margin: ${margin >= 0 ? '+' : '-'}Rp ${Math.abs(margin).toLocaleString('id-ID')}</span>`
+                        : `<span style='color:#64748b;'>-</span>`;
+
+                    const infoSn = (r.sn && r.sn !== "-") ? `<br/><span style='font-size:0.65rem; color:#4ade80; font-family:monospace;'>SN: ${r.sn}</span>` : "";
+
+                    html += `<tr>
+                        <td style='font-size:0.7rem; color:#94a3b8; white-space:nowrap;'>${wktStr}<br/>${badge}</td>
+                        <td style='font-size:0.75rem; color:#e2e8f0;'><b>${r.keterangan || '-'}</b>${infoSn}</td>
+                        <td style='text-align:right; font-size:0.75rem;'>${infoMember}</td>
+                        <td style='text-align:right; font-weight:bold; color:${arusColor}; white-space:nowrap;'>${arusSign} Rp ${nomProv.toLocaleString('id-ID')}</td>
+                        <td style='text-align:right; font-family:Orbitron; font-size:0.8rem; font-weight:bold; color:#38bdf8; white-space:nowrap;'>Rp ${sAkhir.toLocaleString('id-ID')}</td>
+                    </tr>`;
+                });
+
+                document.getElementById('bbPpobTotalIn').innerText = "Rp " + totalTopup.toLocaleString('id-ID');
+                document.getElementById('bbPpobTotalOut').innerText = "Rp " + totalModalKeluar.toLocaleString('id-ID');
+                document.getElementById('bbPpobTotalMargin').innerText = (totalMargin >= 0 ? "+Rp " : "-Rp ") + Math.abs(totalMargin).toLocaleString('id-ID');
+
+                tbody.innerHTML = html || "<tr><td colspan='5' style='text-align:center; padding:20px; color:#94a3b8;'>Belum ada catatan mutasi saldo Jelita Reload.</td></tr>";
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan='5' style='text-align:center; color:#ef4444; padding:15px;'>Gagal memuat buku besar: ${e.message}</td></tr>`;
             }
         };
 	
@@ -5422,7 +5620,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         elBox.innerHTML = "<b style='color:#38bdf8;'>STATUS PPOB: SIAP OPERASI</b> — Klik <b>Set Saldo Jelita</b> di atas (mode manual) atau <b>Tembak Server API</b> (Digiflazz) untuk menyinkronkan saldo provider.";
                     } else if (selisihPpob >= 0) {
                         elBox.style.borderColor = "#4ade80";
-                        elBox.innerHTML = `<b style='color:#4ade80;'><i class='fa-solid fa-shield-check'></i> LIKUIDITAS PPOB 100% AMAN (SURPLUS Rp ${selisihPpob.toLocaleString('id-ID')})</b><br/><span style='color:#94a3b8; font-size:0.68rem;'>Saldo Digiflazz mencukupi seluruh kewajiban saldo PPOB member.</span>`;
+                        elBox.innerHTML = `<b style='color:#4ade80;'><i class='fa-solid fa-shield-check'></i> LIKUIDITAS PPOB 100% AMAN (SURPLUS Rp ${selisihPpob.toLocaleString('id-ID')})</b><br/><span style='color:#94a3b8; font-size:0.68rem;'>Saldo Server PPOB (Jelita Reload / Digiflazz) mencukupi seluruh kewajiban saldo PPOB member.</span>`;
                     } else {
                         elBox.style.borderColor = "#ef4444";
                         elBox.innerHTML = `<b style='color:#ef4444;'><i class='fa-solid fa-triangle-exclamation'></i> DEFISIT SALDO SERVER PPOB: KURANG Rp ${Math.abs(selisihPpob).toLocaleString('id-ID')}</b><br/><span style='color:#fca5a5; font-size:0.68rem;'>Segera Top Up saldo aplikasi Jelita Reload / Digiflazz lalu klik <b>Set Saldo Jelita</b> agar kewajiban PPOB member tetap 100% tercover.</span>`;
