@@ -2559,8 +2559,7 @@
             await hapusBatchByQuery("Laporan_Setoran", "email", cleanEmail);
             await hapusBatchByQuery("Transaksi_PPOB", "email", cleanEmail);
             await hapusBatchByQuery("Pesan_Bantuan", "email", cleanEmail);
-            await hapusBatchByQuery("Donasi_USDT",
-                "Mutasi_PPOB_Provider", "email", cleanEmail);
+            await hapusBatchByQuery("Donasi_USDT", "email", cleanEmail);
 
             // Bersihkan catatan Mutasi_Pusat atas nama akun ini agar Audit Likuiditas tetap akurat
             if (targetUsername || cleanEmail) {
@@ -2791,7 +2790,8 @@
                 "Laporan_Setoran",
                 "Transaksi_PPOB",
                 "Pesan_Bantuan",
-                "Donasi_USDT"
+                "Donasi_USDT",
+                "Mutasi_PPOB_Provider"
             ];
 
             for (const kol of listKoleksiTransaksi) {
@@ -4808,6 +4808,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         waktu: serverTimestamp(),
                         timestamp_local: Date.now()
                     });
+                });
 
                 await addDoc(collection(db, "Notifikasi_Personal"), {
                     email: email,
