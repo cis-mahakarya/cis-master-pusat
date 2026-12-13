@@ -1727,7 +1727,24 @@
     let currentAdminRole = ""; let currentAdminAkses = []; let allUsersData = [];
 
     function formatKripto(angka) { return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 10 }).format(angka); }
-    function formatHashrateCIS(speedVs) {
+    function formatVrscMultiAdmin(vrscVal, kursIdr = 0, kursUsdtIdr = 0) {
+        let v = Number(vrscVal) || 0;
+        let hIdr = Number(kursIdr) > 0 ? Number(kursIdr) : (Number(globalVrscPriceIdr) || Number(window.globalVrscPriceIdr) || 2500);
+        let rpRaw = v * hIdr;
+        let usdtRaw = 0;
+        if (Number(kursUsdtIdr) > 0) {
+            usdtRaw = rpRaw / Number(kursUsdtIdr);
+        } else {
+            let hUsdtPerVrsc = Number(globalVrscPriceUsdt) || Number(window.globalVrscPriceUsdt) || (hIdr / 15500);
+            usdtRaw = v * hUsdtPerVrsc;
+        }
+        let rpText = rpRaw > 0 && rpRaw < 10
+            ? ("Rp " + rpRaw.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+            : ("Rp " + Math.round(rpRaw).toLocaleString('id-ID'));
+        let usdtText = "$" + usdtRaw.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: usdtRaw > 0 && usdtRaw < 0.01 ? 6 : 2 }) + " USDT";
+        return { vrsc: formatKripto(v) + " VRSC", rpText, usdtText };
+    }
+	function formatHashrateCIS(speedVs) {
         let hps = Number(speedVs || 0) * 1e12;
         if (hps >= 1e15) return (hps / 1e15).toFixed(2) + " PH/s";
         if (hps >= 1e12) return (hps / 1e12).toFixed(2) + " TH/s";
@@ -2041,7 +2058,10 @@
                 email: targetEmail, 
                 jenis: "IN", 
                 deskripsi: catatanMutasi, 
-                nominal: nominalVrsc, 
+                nominal: nominalVrsc,
+				satuan: "VRSC",
+                kurs_vrsc_idr: Number(window.globalVrscPriceIdr) || Number(globalVrscPriceIdr) || 2500,
+                kurs_usdt_idr: (window.globalVrscPriceIdr && window.globalVrscPriceUsdt) ? (window.globalVrscPriceIdr / window.globalVrscPriceUsdt) : 15500,
                 timestamp_local: Date.now() 
             });
 
@@ -2524,7 +2544,41 @@
     };
     // ------------------------------------------------
 
-    window.lihatMutasiUser = async (email, username) => { document.getElementById('mutasiUserTitle').innerText = "Ledger: " + (username || email); document.getElementById('modalMutasiUser').style.display = 'flex'; const tbody = document.getElementById('tblMutasiUser'); tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat data...</td></tr>"; try { const snap = await getDocs(query(collection(db, "Mutasi_Mining"), where("email", "==", email))); let dataArr = []; snap.forEach(d => dataArr.push(d.data())); dataArr.sort((a, b) => (b.timestamp_local || 0) - (a.timestamp_local || 0)); if(dataArr.length === 0) { tbody.innerHTML = "<tr><td colspan='3' style='text-align:center; color:#94a3b8;'>Tidak ada riwayat mutasi.</td></tr>"; return; } let html = ""; dataArr.slice(0, 100).forEach(x => { let tgl = new Date(x.timestamp_local).toLocaleString('id-ID'); let cl = x.jenis === "IN" ? "#4ade80" : "#f87171"; let sign = x.jenis === "IN" ? "+" : "-"; let formatUang = x.deskripsi.toLowerCase().includes("reward") || x.deskripsi.toLowerCase().includes("sponsor") || x.deskripsi.toLowerCase().includes("upgrade") || x.deskripsi.toLowerCase().includes("yield") ? `${formatKripto(x.nominal || 0)} VRSC` : `Rp ${(x.nominal||0).toLocaleString('id-ID')}`; html += `<tr><td style='font-size:0.75rem; color:#94a3b8;'>${tgl}</td><td style='font-size:0.8rem; font-weight:bold;'>${x.deskripsi}</td><td style='color:${cl}; font-weight:900;'>${sign}${formatUang}</td></tr>`; }); tbody.innerHTML = html; } catch(e) { tbody.innerHTML = "<tr><td colspan='3' style='text-align:center; color:red;'>Gagal memuat.</td></tr>"; } };
+    window.lihatMutasiUser = async (email, username) => {
+        document.getElementById('mutasiUserTitle').innerText = "Ledger: " + (username || email);
+        document.getElementById('modalMutasiUser').style.display = 'flex';
+        const tbody = document.getElementById('tblMutasiUser');
+        tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat data...</td></tr>";
+        try {
+            const snap = await getDocs(query(collection(db, "Mutasi_Mining"), where("email", "==", email)));
+            let dataArr = [];
+            snap.forEach(d => dataArr.push(d.data()));
+            dataArr.sort((a, b) => (b.timestamp_local || 0) - (a.timestamp_local || 0));
+            if (dataArr.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='3' style='text-align:center; color:#94a3b8;'>Tidak ada riwayat mutasi.</td></tr>";
+                return;
+            }
+            let html = "";
+            dataArr.slice(0, 100).forEach(x => {
+                let tgl = new Date(x.timestamp_local).toLocaleString('id-ID');
+                let cl = x.jenis === "IN" ? "#4ade80" : "#f87171";
+                let sign = x.jenis === "IN" ? "+" : "-";
+                let deskLow = String(x.deskripsi || "").toLowerCase();
+                let isCrypto = x.satuan === "VRSC" || (!deskLow.includes("to idr") && (deskLow.includes("reward") || deskLow.includes("sponsor") || deskLow.includes("upgrade") || deskLow.includes("yield") || deskLow.includes("claim") || deskLow.includes("klaim") || deskLow.includes("coin") || deskLow.includes("koin") || deskLow.includes("event") || deskLow.includes("likuiditas pusat")));
+                let formatUang = "";
+                if (isCrypto) {
+                    let m = formatVrscMultiAdmin(x.nominal || 0, x.kurs_vrsc_idr, x.kurs_usdt_idr);
+                    formatUang = `${m.vrsc}<div style='font-size:0.68rem; color:#94a3b8; font-weight:normal;'>≈ ${m.rpText} • ${m.usdtText}</div>`;
+                } else {
+                    formatUang = `Rp ${(x.nominal || 0).toLocaleString('id-ID')}`;
+                }
+                html += `<tr><td style='font-size:0.75rem; color:#94a3b8;'>${tgl}</td><td style='font-size:0.8rem; font-weight:bold;'>${x.deskripsi}</td><td style='color:${cl}; font-weight:900;'>${sign}${formatUang}</td></tr>`;
+            });
+            tbody.innerHTML = html;
+        } catch (e) {
+            tbody.innerHTML = "<tr><td colspan='3' style='text-align:center; color:red;'>Gagal memuat.</td></tr>";
+        }
+    };
     window.lihatJaringan = (username) => { if(!username || username === "undefined") return alert("User tidak valid."); document.getElementById('sponsorUtama').innerText = username; document.getElementById('modalJaringan').style.display = 'flex'; let html = buildTreeHTML(username, 1); if(html === "") html = "<div style='text-align:center; color:#94a3b8; padding:20px;'><i class='fa-solid fa-folder-open'></i> Belum ada downline.</div>"; document.getElementById('jaringanList').innerHTML = html; };
     function buildTreeHTML(sponsorName, level) { let html = ""; let downlines = allUsersData.filter(u => u.referred_by === sponsorName); if(downlines.length > 0) { downlines.forEach(d => { let padding = (level - 1) * 20; let hashTxt = formatHashrateCIS(d.kecepatan_hash || 0); html += `<div style='margin-left:${padding}px; border-left:2px solid #38bdf8; padding-left:15px; margin-bottom:10px; position:relative;'><div style='position:absolute; left:-2px; top:15px; width:15px; height:2px; background:#38bdf8;'></div><div style='background:#1e293b; padding:10px; border-radius:8px; border:1px solid #334155;'><b style='color:#e2e8f0; font-size:0.9rem;'>${d.username || 'No-Name'}</b> <span class='badge bg-yellow'>Level ${level}</span><br/><small style='color:#4ade80; font-weight:bold;'><i class='fa-solid fa-bolt'></i> ${hashTxt}</small></div></div>`; html += buildTreeHTML(d.username, level + 1); }); } return html; }
 
