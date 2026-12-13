@@ -2152,8 +2152,6 @@
             let html = ""; let no = 1;
             dataArr.forEach(x => {
                 let waktu = formatTanggalJam(x.waktu_order);
-                let btnTf = x.bukti_tf ? `<br><a href='${x.bukti_tf}' target='_blank' style='color:#38bdf8; font-size:0.7rem;'><i class='fa-solid fa-image'></i> Cek Struk Pembeli</a>` : "";
-                let colorStt = x.status === "DIBAYAR" ? "#2ecc71" : "#f59e0b";
                 
                 // LOGIKA TOMBOL PINTAR ADMIN
                 let btnTf = "";
@@ -2235,19 +2233,6 @@
             showToast("P2P Dibatalkan & Token Terkunci Dikembalikan ke Penjual!");
             window.loadAntreanP2PAdmin();
         } catch (e) { alert("Terjadi kesalahan sistem: " + e.message); }
-    };
-
-    window.tolakP2PAdmin = async (orderId, kodeToken) => {
-        let alasan = prompt("Masukkan alasan pembatalan P2P:", "Order kadaluarsa / Bukti TF palsu"); if(alasan === null) return;
-        try {
-            await updateDoc(doc(db, "P2P_Order", orderId), { status: "BATAL", alasan_batal: alasan, waktu_update: serverTimestamp() });
-            const snapTkn = await getDocs(query(collection(db, "Database_Token"), where("kode_token", "==", kodeToken)));
-            if(!snapTkn.empty) {
-                await updateDoc(doc(db, "Database_Token", snapTkn.docs[0].id), { status: "AKTIF" }); 
-            }
-            showToast("P2P Dibatalkan secara Paksa!");
-            window.loadAntreanP2PAdmin();
-        } catch(e) { alert("Terjadi kesalahan sistem."); }
     };
 
     window.loadAntreanWD = async () => {
