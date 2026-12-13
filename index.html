@@ -5322,11 +5322,13 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
 
                 arrVrsc.sort((a,b) => b.val - a.val);
                 arrVrsc.forEach(u => {
+                    let mv = formatVrscMultiAdmin(u.val);
                     htmlVrsc += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
                         <span style="color:#e2e8f0; font-size:0.75rem;">${u.user}</span>
                         <div style="text-align:right;">
-                            <b style="color:#fbbf24;">${u.val.toFixed(4)} VRSC</b><br>
-                            <button onclick='window.resetSaldoVirtual("${u.id}", "VRSC")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-eraser"></i> Nol-kan</button>
+                            <b style="color:#fbbf24;">${u.val.toFixed(4)} VRSC</b>
+                            <div style="font-size:0.65rem; color:#94a3b8; margin-top:2px;">≈ <span style="color:#4ade80;">${mv.rpText}</span> • <span style="color:#38bdf8;">${mv.usdtText}</span></div>
+                            <button onclick='window.resetSaldoVirtual("${u.id}", "VRSC")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:4px;"><i class="fa-solid fa-eraser"></i> Nol-kan</button>
                         </div>
                     </div>`;
                 });
@@ -5367,7 +5369,8 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 document.getElementById('liqInflow').innerText = "Rp " + inflowPusat.toLocaleString('id-ID');
                 document.getElementById('liqOutflow').innerText = "Rp " + totalOutflow.toLocaleString('id-ID');
                 document.getElementById('liqBeredarIdr').innerText = "Rp " + saldoIdrBeredar.toLocaleString('id-ID');
-                document.getElementById('liqBeredarVrsc').innerText = saldoVrscBeredar.toFixed(4);
+                let mvTotVrsc = formatVrscMultiAdmin(saldoVrscBeredar);
+                document.getElementById('liqBeredarVrsc').innerHTML = `${saldoVrscBeredar.toFixed(4)}<div style="font-size:0.7rem; color:#4ade80; font-family:sans-serif; font-weight:700; margin-top:4px;">≈ ${mvTotVrsc.rpText} • <span style="color:#38bdf8;">${mvTotVrsc.usdtText}</span></div>`;
                 if (document.getElementById('liqBeredarPpob')) document.getElementById('liqBeredarPpob').innerText = "Rp " + saldoPpobBeredar.toLocaleString('id-ID');
                 if (document.getElementById('liqStakingLocked')) document.getElementById('liqStakingLocked').innerText = "Rp " + totalStakingLocked.toLocaleString('id-ID');
 				arrMitra.sort((a, b) => b.val - a.val);
