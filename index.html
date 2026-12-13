@@ -936,6 +936,35 @@
 
         <button class='btn-main' onclick='window.simpanBonusTim()' style='background:#f1c40f; color:#000;'><i class='fa-solid fa-save'></i> SIMPAN SKEMA BAGI HASIL MITRA</button>
       </div>
+
+		<!-- TABEL REKAP SALDO SEMUA TIM & MITRA -->
+      <div class='card-panel' style='border-top: 2px solid #38bdf8; margin-bottom:15px;'>
+        <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;'>
+            <div>
+                <h4 style='margin:0; color:#38bdf8;'><i class='fa-solid fa-vault'></i> Rekap Saldo Kiriman Pusat &amp; Sisa Brankas Tim</h4>
+                <p style='font-size:0.7rem; color:#94a3b8; margin:4px 0 0 0;'>Memantau total suplai dari Pusat vs sisa saldo aktif yang masih dipegang masing-masing Tim/Mitra.</p>
+            </div>
+            <button type='button' class='action-btn bg-dark' onclick='window.loadTabelRekapSaldoTim()' style='margin:0; border:1px solid #38bdf8; color:#38bdf8;'><i class='fa-solid fa-rotate'></i> Refresh</button>
+        </div>
+        <div class='table-wrap'>
+            <table>
+                <thead>
+                    <tr>
+                        <th class='col-no'>No</th>
+                        <th>Nama Tim &amp; Role</th>
+                        <th style='text-align:right;'>Total Kiriman Pusat</th>
+                        <th style='text-align:right;'>Sisa VRSC Brankas</th>
+                        <th style='text-align:right;'>Sisa IDR / Stok</th>
+                        <th style='text-align:center;'>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id='tblRekapSaldoTim'>
+                    <tr><td colspan='6' style='text-align:center; color:#94a3b8;'>Memuat rekap saldo tim...</td></tr>
+                </tbody>
+            </table>
+        </div>
+      </div>
+		
       <div class='card-panel'>
         <div style='margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;'><div class='form-group' style='margin:0; flex:1;'><label>Pilih Tim untuk Dianalisis:</label><select id='selectTimManager' onchange='loadDataTim()'><option value=''>-- Memuat Daftar Mitra / Tim --</option></select></div><button class='btn-main' onclick='resetDataTim()' style='width:auto; background:#ef4444; font-size:0.75rem;'><i class='fa-solid fa-rotate-left'></i> RESET TIM</button></div>
         <!-- RADAR AKUNTANSI TIM (SINKRON 100% DENGAN WEB TIM) -->
@@ -949,6 +978,26 @@
               </select>
           </div>
 
+			<!-- RINGKASAN BRANKAS TIM TERPILIH -->
+          <div class='calc-grid' style='grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:12px;'>
+              <div class='calc-item' style='border-color:#38bdf8; background:rgba(56, 189, 248, 0.08);'>
+                  <div class='calc-title' style='color:#38bdf8;'>TOTAL KIRIMAN PUSAT</div>
+                  <div class='calc-val' id='mtTotalKirimPusat' style='color:#38bdf8; font-size:0.9rem;'>0 VRSC</div>
+              </div>
+              <div class='calc-item' style='border-color:#fbbf24; background:rgba(251, 191, 36, 0.08);'>
+                  <div class='calc-title' style='color:#fbbf24;'>SISA VRSC MASTER</div>
+                  <div class='calc-val' id='mtSisaVrscMaster' style='color:#fbbf24; font-size:0.9rem;'>0 VRSC</div>
+              </div>
+              <div class='calc-item' style='border-color:#4ade80; background:rgba(74, 222, 128, 0.08);'>
+                  <div class='calc-title' style='color:#4ade80;'>SISA IDR / STOK</div>
+                  <div class='calc-val' id='mtSisaIdrMaster' style='color:#4ade80; font-size:0.9rem;'>Rp 0</div>
+              </div>
+              <div class='calc-item' style='border-color:#c084fc; background:rgba(168, 85, 247, 0.08);'>
+                  <div class='calc-title' style='color:#c084fc;'>SUDAH DITUKAR / TERPAKAI</div>
+                  <div class='calc-val' id='mtVrscTerpakai' style='color:#c084fc; font-size:0.9rem;'>0 VRSC</div>
+              </div>
+          </div>
+			
           <!-- PAPAN SUMMARY AKUNTANSI -->
           <div style='background:rgba(0,0,0,0.3); border:1px solid #1e293b; padding:12px; border-radius:8px; margin-bottom:15px;'>
               <div style='display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px dashed #1e293b; padding-bottom:6px;'>
@@ -992,7 +1041,14 @@
               <span id='timStokTerpakai' style='color:#ef4444; font-weight:900; font-size:0.75rem;'>0 Lbr (Rp 0)</span>
           </div>
         </div>
-        <h4 style='color:#e2e8f0;'><i class='fa-solid fa-list'></i> Rincian Token Tim</h4><div class='table-wrap'><table><thead><tr><th class='col-no'>No</th><th>Tanggal Dibuat</th><th>Kode Token &amp; Modal</th><th>Status &amp; Pemakai</th></tr></thead><tbody id='tblTimDetail'><tr><td colspan='4' style='text-align:center;'>Pilih tim untuk memuat data.</td></tr></tbody></table></div>
+			<h4 style='color:#38bdf8; margin-top:15px;'><i class='fa-solid fa-droplet'></i> Riwayat Kiriman Saldo dari Pusat</h4>
+        <div class='table-wrap' style='margin-bottom:18px; max-height:220px; overflow-y:auto;'>
+            <table>
+                <thead><tr><th class='col-no'>No</th><th>Waktu Kirim</th><th>Keterangan</th><th style='text-align:right;'>Nominal Dikirim</th></tr></thead>
+                <tbody id='tblRiwayatSuplaiTim'><tr><td colspan='4' style='text-align:center; color:#94a3b8;'>Pilih tim untuk memuat riwayat kiriman.</td></tr></tbody>
+            </table>
+        </div>        
+		  <h4 style='color:#e2e8f0;'><i class='fa-solid fa-list'></i> Rincian Token Tim</h4><div class='table-wrap'><table><thead><tr><th class='col-no'>No</th><th>Tanggal Dibuat</th><th>Kode Token &amp; Modal</th><th>Status &amp; Pemakai</th></tr></thead><tbody id='tblTimDetail'><tr><td colspan='4' style='text-align:center;'>Pilih tim untuk memuat data.</td></tr></tbody></table></div>
       </div>
     </div>
   </div>
@@ -1780,7 +1836,7 @@
         if(id === 'scr-donasi-admin') window.loadAdminDonasi();
         if(id === 'scr-paket') { window.loadMarketPrice(); window.loadPaket(); }
 		if(id === 'scr-pabrik') { window.loadDaftarMitraDropdown(); }
-        if(id === 'scr-team') { window.loadDaftarMitraDropdown(true); window.loadConfigBonusTim(); } 
+        if(id === 'scr-team') { window.loadDaftarMitraDropdown(true); window.loadConfigBonusTim(); window.loadTabelRekapSaldoTim(); } 
         if(id === 'scr-approval') window.switchTabWd('pending'); 
         if(id === 'scr-cpanel') window.loadDaftarAdmin();
 		if(id === 'scr-keamanan') { window.loadSecurityConfig(); window.loadThreatLog(); }
@@ -3664,6 +3720,111 @@
         } catch(e) { console.error("Gagal memuat daftar mitra:", e); }
     };
 
+	window.pilihTimDariTabel = (mitraId) => {
+        const sel = document.getElementById('selectTimManager');
+        if (sel) {
+            sel.value = mitraId;
+            window.loadDataTim();
+            sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    };
+
+    window.loadTabelRekapSaldoTim = async () => {
+        const tbody = document.getElementById('tblRekapSaldoTim');
+        if (!tbody) return;
+        tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; color:#94a3b8;'><i class='fa-solid fa-spinner fa-spin'></i> Menghitung saldo semua tim...</td></tr>";
+
+        try {
+            const [snapUsers, snapMutasi] = await Promise.all([
+                getDocs(collection(db, "Akun_Publik")),
+                getDocs(collection(db, "Mutasi_Pusat"))
+            ]);
+
+            // Kumpulkan total kiriman VRSC (untuk TIM) & Deposit Stok (untuk MITRA) dari Mutasi_Pusat
+            let kirimVrscMap = {};
+            let depositMitraMap = {};
+            snapMutasi.forEach(d => {
+                const x = d.data();
+                const desk = String(x.deskripsi || "");
+                const mInjeksi = desk.match(/^Injeksi\s+([\d.,]+)\s+VRSC\s+ke\s+(.+?)\s+\(/i);
+                if (mInjeksi) {
+                    const nomV = parseFloat(mInjeksi[1].replace(/,/g, '')) || 0;
+                    const uname = mInjeksi[2].trim().toUpperCase();
+                    kirimVrscMap[uname] = (kirimVrscMap[uname] || 0) + nomV;
+                }
+                if (x.jenis === "IN_FIAT" && (x.tipe === "DEPOSIT_MITRA" || /Deposit.*Mitra/i.test(desk))) {
+                    const mDep = desk.match(/\(([^)]+)\)/);
+                    if (mDep) {
+                        const uname = mDep[1].trim().toUpperCase();
+                        depositMitraMap[uname] = (depositMitraMap[uname] || 0) + (Number(x.nominal) || 0);
+                    }
+                }
+            });
+
+            let listAkun = [];
+            snapUsers.forEach(d => {
+                const u = d.data();
+                const rUp = String(u.role || "").toUpperCase();
+                if (rUp.includes("TIM") || rUp === "MITRA") {
+                    listAkun.push({ id: d.id, ...u, roleUpper: rUp });
+                }
+            });
+            listAkun.sort((a, b) => (a.username || "").localeCompare(b.username || ""));
+
+            if (listAkun.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; color:#94a3b8;'>Belum ada akun berstatus TIM atau MITRA.</td></tr>";
+                return;
+            }
+
+            let html = "";
+            let no = 1;
+            listAkun.forEach(u => {
+                const uname = (u.username || u.email || "-").trim();
+                const uKey = uname.toUpperCase();
+                const isMitra = u.roleUpper === "MITRA";
+                const badgeRole = isMitra
+                    ? `<span class='badge' style='background:#a855f7; color:#fff;'>MITRA</span>`
+                    : `<span class='badge' style='background:#f59e0b; color:#000;'>${u.role || 'TIM'}</span>`;
+
+                let kolKirim = "";
+                let kolSisaVrsc = "";
+                let kolSisaIdr = "";
+
+                if (isMitra) {
+                    const totDep = depositMitraMap[uKey] || 0;
+                    const sisaStok = Number(u.saldo_stok_mitra) || 0;
+                    const terpakai = Math.max(0, totDep - sisaStok);
+                    kolKirim = `<b style='color:#38bdf8;'>Rp ${totDep.toLocaleString('id-ID')}</b><div style='font-size:0.65rem; color:#94a3b8;'>Total Deposit Stok</div>`;
+                    kolSisaVrsc = `<span style='color:#64748b;'>-</span>`;
+                    kolSisaIdr = `<b style='color:#c084fc;'>Rp ${sisaStok.toLocaleString('id-ID')}</b><div style='font-size:0.65rem; color:#94a3b8;'>Terjual: Rp ${terpakai.toLocaleString('id-ID')}</div>`;
+                } else {
+                    const totKirimV = kirimVrscMap[uKey] || 0;
+                    const sisaV = Number(u.saldo_vrsc_master) || 0;
+                    const sisaRp = Number(u.saldo_rupiah_master) || 0;
+                    const mKirim = formatVrscMultiAdmin(totKirimV);
+                    const mSisa = formatVrscMultiAdmin(sisaV);
+                    const vrscDipakai = Math.max(0, totKirimV - sisaV);
+
+                    kolKirim = `<b style='color:#38bdf8;'>${formatKripto(totKirimV)} VRSC</b><div style='font-size:0.65rem; color:#94a3b8;'>≈ ${mKirim.rpText} • ${mKirim.usdtText}</div>`;
+                    kolSisaVrsc = `<b style='color:#fbbf24;'>${formatKripto(sisaV)} VRSC</b><div style='font-size:0.65rem; color:#94a3b8;'>≈ ${mSisa.rpText} • ${mSisa.usdtText}</div>`;
+                    kolSisaIdr = `<b style='color:#4ade80;'>Rp ${sisaRp.toLocaleString('id-ID')}</b><div style='font-size:0.65rem; color:#c084fc;'>Ditukar: ${formatKripto(vrscDipakai)} VRSC</div>`;
+                }
+
+                html += `<tr>
+                    <td style='text-align:center;'>${no++}</td>
+                    <td><b style='color:#e2e8f0;'>${uname}</b><br/>${badgeRole}</td>
+                    <td style='text-align:right;'>${kolKirim}</td>
+                    <td style='text-align:right;'>${kolSisaVrsc}</td>
+                    <td style='text-align:right;'>${kolSisaIdr}</td>
+                    <td style='text-align:center;'><button type='button' class='action-btn btn-edit' onclick='window.pilihTimDariTabel("${u.id}")' style='margin:0;'><i class='fa-solid fa-eye'></i> Detail</button></td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        } catch (e) {
+            tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; color:#ef4444;'>Gagal memuat rekap saldo tim.</td></tr>";
+        }
+    };
+	
     window.loadDataTim = async () => {
         const selectedMitraId = document.getElementById('selectTimManager').value;
         const tbody = document.getElementById('tblTimDetail');
@@ -3698,6 +3859,82 @@
             let timData = timSnap.docs[0].data();
             let timEmail = timData.email;
             let timUsername = timData.username || timEmail;
+			// 1B. RINGKASAN BRANKAS & RIWAYAT KIRIMAN PUSAT UNTUK TIM INI
+            const isRoleMitra = String(timData.role || "").toUpperCase() === "MITRA";
+            const sisaVrscM = Number(timData.saldo_vrsc_master) || 0;
+            const sisaIdrM = Number(timData.saldo_rupiah_master) || 0;
+            const sisaStokM = Number(timData.saldo_stok_mitra) || 0;
+
+            const snapSuplaiPusat = await getDocs(collection(db, "Mutasi_Pusat"));
+            let riwayatSuplai = [];
+            let totalKirimVrsc = 0;
+            let totalDepositMitra = 0;
+
+            snapSuplaiPusat.forEach(d => {
+                const x = d.data();
+                const desk = String(x.deskripsi || "");
+                const ms = x.waktu ? (x.waktu.seconds ? x.waktu.seconds * 1000 : x.waktu) : 0;
+
+                const mInj = desk.match(/^Injeksi\s+([\d.,]+)\s+VRSC\s+ke\s+(.+?)\s+\(/i);
+                if (mInj && mInj[2].trim().toUpperCase() === timUsername.toUpperCase()) {
+                    const nomV = parseFloat(mInj[1].replace(/,/g, '')) || 0;
+                    totalKirimVrsc += nomV;
+                    riwayatSuplai.push({ ms, desk, isVrsc: true, nom: nomV });
+                } else if (isRoleMitra && x.jenis === "IN_FIAT" && (x.tipe === "DEPOSIT_MITRA" || /Deposit.*Mitra/i.test(desk))) {
+                    const mDep = desk.match(/\(([^)]+)\)/);
+                    if (mDep && mDep[1].trim().toUpperCase() === timUsername.toUpperCase()) {
+                        const nomRp = Number(x.nominal) || 0;
+                        totalDepositMitra += nomRp;
+                        riwayatSuplai.push({ ms, desk, isVrsc: false, nom: nomRp });
+                    }
+                }
+            });
+
+            riwayatSuplai.sort((a, b) => b.ms - a.ms);
+            const elTotKirim = document.getElementById('mtTotalKirimPusat');
+            const elSisaV = document.getElementById('mtSisaVrscMaster');
+            const elSisaIdr = document.getElementById('mtSisaIdrMaster');
+            const elTerpakai = document.getElementById('mtVrscTerpakai');
+
+            if (isRoleMitra) {
+                if (elTotKirim) elTotKirim.innerText = "Rp " + totalDepositMitra.toLocaleString('id-ID');
+                if (elSisaV) elSisaV.innerText = "-";
+                if (elSisaIdr) elSisaIdr.innerText = "Rp " + sisaStokM.toLocaleString('id-ID');
+                if (elTerpakai) elTerpakai.innerText = "Rp " + Math.max(0, totalDepositMitra - sisaStokM).toLocaleString('id-ID');
+            } else {
+                const mTot = formatVrscMultiAdmin(totalKirimVrsc);
+                const mSisa = formatVrscMultiAdmin(sisaVrscM);
+                const vPakai = Math.max(0, totalKirimVrsc - sisaVrscM);
+                const mPakai = formatVrscMultiAdmin(vPakai);
+
+                if (elTotKirim) elTotKirim.innerHTML = `${formatKripto(totalKirimVrsc)} VRSC<div style='font-size:0.62rem; color:#94a3b8; font-family:sans-serif;'>≈ ${mTot.rpText} • ${mTot.usdtText}</div>`;
+                if (elSisaV) elSisaV.innerHTML = `${formatKripto(sisaVrscM)} VRSC<div style='font-size:0.62rem; color:#94a3b8; font-family:sans-serif;'>≈ ${mSisa.rpText} • ${mSisa.usdtText}</div>`;
+                if (elSisaIdr) elSisaIdr.innerText = "Rp " + sisaIdrM.toLocaleString('id-ID');
+                if (elTerpakai) elTerpakai.innerHTML = `${formatKripto(vPakai)} VRSC<div style='font-size:0.62rem; color:#94a3b8; font-family:sans-serif;'>≈ ${mPakai.rpText}</div>`;
+            }
+
+            const tbodySuplai = document.getElementById('tblRiwayatSuplaiTim');
+            if (tbodySuplai) {
+                let htmlSuplai = "";
+                let noSuplai = 1;
+                riwayatSuplai.forEach(item => {
+                    const tglS = item.ms > 0 ? new Date(item.ms).toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) + " WIB" : "-";
+                    let nomHtml = "";
+                    if (item.isVrsc) {
+                        const mv = formatVrscMultiAdmin(item.nom);
+                        nomHtml = `<b style='color:#38bdf8;'>+${formatKripto(item.nom)} VRSC</b><div style='font-size:0.65rem; color:#94a3b8;'>≈ ${mv.rpText} • ${mv.usdtText}</div>`;
+                    } else {
+                        nomHtml = `<b style='color:#4ade80;'>+Rp ${item.nom.toLocaleString('id-ID')}</b>`;
+                    }
+                    htmlSuplai += `<tr>
+                        <td style='text-align:center;'>${noSuplai++}</td>
+                        <td style='font-size:0.72rem; color:#94a3b8;'>${tglS}</td>
+                        <td style='font-size:0.78rem; color:#e2e8f0;'>${item.desk}</td>
+                        <td style='text-align:right;'>${nomHtml}</td>
+                    </tr>`;
+                });
+                tbodySuplai.innerHTML = htmlSuplai || "<tr><td colspan='4' style='text-align:center; color:#94a3b8;'>Belum ada riwayat kiriman saldo dari Pusat untuk tim ini.</td></tr>";
+            }
 
             // 2. Tarik pengaturan skema bagi hasil (Model 1+2)
             let cfgBonus = { mode_bertingkat: false, persen_tim: 30 };
