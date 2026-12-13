@@ -849,7 +849,7 @@
     </div>
 </div>
     
-</div><div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label>Bonus Reward (VRSC)</label><input id='inpBonusGame' type='number' value='0'></div><div class='form-group' style='flex:1;'><label>Jam Mulai</label><input id='inpJamMulai' type='time' value='00:00'></div><div class='form-group' style='flex:1;'><label>Jam Selesai</label><input id='inpJamSelesai' type='time' value='00:00'></div></div><button class='btn-main' onclick='simpanConfigGame()' style='background:#f59e0b;'><i class='fa-solid fa-save'></i> Simpan Reward Game</button></div>
+<div style='display:flex; gap:10px;'><div class='form-group' style='flex:1;'><label>Bonus Reward (VRSC)</label><input id='inpBonusGame' type='number' value='0'></div><div class='form-group' style='flex:1;'><label>Jam Mulai</label><input id='inpJamMulai' type='time' value='00:00'></div><div class='form-group' style='flex:1;'><label>Jam Selesai</label><input id='inpJamSelesai' type='time' value='00:00'></div></div><button class='btn-main' onclick='simpanConfigGame()' style='background:#f59e0b;'><i class='fa-solid fa-save'></i> Simpan Reward Game</button></div>
     </div>
   </div>
 
@@ -991,8 +991,6 @@
               <span style='color:#94a3b8; font-size:0.75rem;'>Token Terjual (Total Keseluruhan Waktu):</span>
               <span id='timStokTerpakai' style='color:#ef4444; font-weight:900; font-size:0.75rem;'>0 Lbr (Rp 0)</span>
           </div>
-        </div>
-          
         </div>
         <h4 style='color:#e2e8f0;'><i class='fa-solid fa-list'></i> Rincian Token Tim</h4><div class='table-wrap'><table><thead><tr><th class='col-no'>No</th><th>Tanggal Dibuat</th><th>Kode Token &amp; Modal</th><th>Status &amp; Pemakai</th></tr></thead><tbody id='tblTimDetail'><tr><td colspan='4' style='text-align:center;'>Pilih tim untuk memuat data.</td></tr></tbody></table></div>
       </div>
@@ -1766,7 +1764,17 @@
 
     window.togglePassMaster = (id, icon) => { const inp = document.getElementById(id); if (inp.type === 'password') { inp.type = 'text'; icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); } else { inp.type = 'password'; icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); } };
     window.showToast = (msg) => { const box = document.getElementById('toastBox'); document.getElementById('toastMsg').innerText = msg; box.style.opacity = 1; box.style.visibility = 'visible'; box.style.top = '50px'; setTimeout(() => { box.style.opacity = 0; box.style.visibility = 'hidden'; box.style.top = '20px'; }, 3000); };
-    
+	window._imgCache = {};
+    window.bukaGambarByKey = (key) => {
+        const urlData = window._imgCache[key];
+        if (!urlData) return window.showToast("Gambar bukti tidak ditemukan!");
+        const win = window.open("", "_blank");
+        if (win) {
+            win.document.write(`<html><head><title>Lampiran Bukti CIS</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0; background:#0b0f19; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; font-family:sans-serif; color:#fff;"><img src="${urlData}" style="max-width:95%; max-height:85vh; border-radius:10px; border:2px solid #38bdf8;"/><button onclick="window.close()" style="margin-top:20px; padding:10px 25px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">TUTUP GAMBAR</button></body></html>`);
+            win.document.close();
+        }
+    };
+	
     window.openScreen = (id) => {
         document.getElementById('mainDashboard').style.display = 'none'; document.getElementById(id).style.display = 'flex';
         if(id === 'scr-donasi-admin') window.loadAdminDonasi();
@@ -1877,6 +1885,8 @@
     };
 
     window.prosesSuksesLogin = function(role, aksesArr, nama) {
+		if (window._adminSessionStarted) return;
+        window._adminSessionStarted = true;
         currentAdminRole = role; currentAdminAkses = aksesArr;
         document.getElementById('login-screen').style.display = 'none';
         
@@ -2146,21 +2156,27 @@
                 let colorStt = x.status === "DIBAYAR" ? "#2ecc71" : "#f59e0b";
                 
                 // LOGIKA TOMBOL PINTAR ADMIN
-                let btnAccHtml = "";
-                if (x.status === "PENDING") {
-                    btnAccHtml = `<button class='action-btn bg-green' onclick='window.accP2PAdmin("${x.id}", "${x.kode_token}", "${x.pembeli || x.pembeli_user}")' style='margin-bottom:5px; width:100%; background:#00f2fe; color:#000;'><i class='fa-solid fa-forward'></i> TERUSKAN KE PENJUAL</button>`;
-                } else {
-                    btnAccHtml = `<button class='action-btn bg-green' onclick='window.accP2PAdmin("${x.id}", "${x.kode_token}", "${x.pembeli || x.pembeli_user}")' style='margin-bottom:5px; width:100%; opacity:0.8;'><i class='fa-solid fa-check-double'></i> PAKSA ACC (BYPASS)</button>`;
+                let btnTf = "";
+                if (x.bukti_tf) {
+                    const imgKey = "p2p_" + x.id;
+                    window._imgCache = window._imgCache || {};
+                    window._imgCache[imgKey] = x.bukti_tf;
+                    btnTf = `<br><button type='button' onclick='window.bukaGambarByKey("${imgKey}")' style='background:transparent; border:1px solid #38bdf8; color:#38bdf8; padding:2px 6px; border-radius:4px; font-size:0.65rem; cursor:pointer; margin-top:4px;'><i class='fa-solid fa-image'></i> Cek Struk Pembeli</button>`;
                 }
+                let colorStt = x.status === "DIBAYAR" ? "#2ecc71" : "#f59e0b";
+                
+                let btnAccHtml = x.status === "PENDING"
+                    ? `<button class='action-btn bg-green' onclick='window.accP2PAdmin("${x.id}")' style='margin-bottom:5px; width:100%; background:#00f2fe; color:#000;'><i class='fa-solid fa-forward'></i> TERUSKAN KE PENJUAL</button>`
+                    : `<button class='action-btn bg-green' onclick='window.accP2PAdmin("${x.id}")' style='margin-bottom:5px; width:100%; opacity:0.85;'><i class='fa-solid fa-check-double'></i> PAKSA ACC (BYPASS)</button>`;
                 
                 html += `<tr style='border-bottom:1px solid rgba(255,255,255,0.05);'>
                     <td style='text-align:center;'>${no++}</td>
                     <td><span style='font-size:0.75rem; color:#94a3b8;'>${waktu}</span><br/><span style='color:${colorStt}; font-weight:bold; font-size:0.7rem;'>${x.status}</span>${btnTf}</td>
-                    <td><b style='color:#4ade80;'>P: ${x.pembeli || x.pembeli_user || '-'}</b><br/><b style='color:#f87171;'>J: ${x.penjual || x.penjual_user || '-'}</b></td>
-                    <td><b style='color:#fbbf24;'>Rp ${(x.total_harga || x.total_bayar_rp || 0).toLocaleString('id-ID')}</b><br/><span style='font-size:0.7rem; color:#cbd5e1;'>${x.kode_token || '-'}</span></td>
+                    <td><b style='color:#4ade80;'>P: ${x.pembeli_user || x.pembeli || '-'}</b><br/><b style='color:#f87171;'>J: ${x.penjual_user || x.penjual || '-'}</b></td>
+                    <td><b style='color:#fbbf24;'>Rp ${(x.total_harga || x.total_bayar_rp || 0).toLocaleString('id-ID')}</b><br/><span style='font-size:0.7rem; color:#cbd5e1;'>${x.qty || 1}x ${x.jenis_token || '-'}</span></td>
                     <td>
                         ${btnAccHtml}<br>
-                        <button class='action-btn btn-del' onclick='window.tolakP2PAdmin("${x.id}", "${x.kode_token}")' style='width:100%;'><i class='fa-solid fa-xmark'></i> BATALKAN</button>
+                        <button class='action-btn btn-del' onclick='window.tolakP2PAdmin("${x.id}")' style='width:100%;'><i class='fa-solid fa-xmark'></i> BATALKAN</button>
                     </td>
                 </tr>`;
             });
@@ -2168,41 +2184,57 @@
         } catch(e) { tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:red;'>Gagal memuat P2P.</td></tr>"; }
     };
 
-    window.accP2PAdmin = async (orderId, kodeToken, pembeli) => {
+    window.accP2PAdmin = async (orderId) => {
         try {
-            // 1. Cek status order saat ini
-            const oSnap = await getDocs(query(collection(db, "P2P_Order"), where("__name__", "==", orderId)));
-            if(oSnap.empty) return;
-            
-            let sttSaatIni = oSnap.docs[0].data().status;
+            const oSnap = await getDoc(doc(db, "P2P_Order", orderId));
+            if (!oSnap.exists()) return alert("Order tidak ditemukan!");
+            let oData = oSnap.data();
 
-            // 2. JIKA STATUS PENDING (ACC Orderan Baru)
-            if (sttSaatIni === "PENDING") {
-                if(!confirm("Setujui orderan baru ini agar diteruskan ke Penjual?")) return;
-                
+            if (oData.status === "PENDING") {
+                if (!confirm("Setujui orderan baru ini agar diteruskan ke Penjual?")) return;
                 await updateDoc(doc(db, "P2P_Order", orderId), { status: "REQUEST", waktu_update: serverTimestamp() });
-                
-                // BARU: Bangunkan penjual SEKARANG karena Pusat sudah meng-ACC!
-                let oData = oSnap.docs[0].data();
-                await addDoc(collection(db, "Notifikasi_Personal"), { email: oData.penjual, pesan: `🎁 P2P DARI PUSAT: ${oData.pembeli_user} me-request pembelian ${oData.qty} Token ${oData.jenis_token}. Segera respon di menu P2P!`, order_id: orderId, timestamp_local: Date.now() });
-
+                await addDoc(collection(db, "Notifikasi_Personal"), {
+                    email: oData.penjual,
+                    pesan: `🎁 P2P DARI PUSAT: ${oData.pembeli_user} me-request pembelian ${oData.qty || 1} Token ${oData.jenis_token}. Segera respon di menu P2P!`,
+                    order_id: orderId,
+                    timestamp_local: Date.now()
+                });
                 showToast("Order Disetujui & Diteruskan ke Penjual!");
-            }
-            // 3. JIKA STATUS LAIN (Bypass Darurat / Sengketa)
-            else {
-                if(!confirm(`Yakin ingin MEMAKSA ACC transaksi P2P ini?\nSistem akan mengambil alih token dan memindahkannya secara paksa ke akun Pembeli [${pembeli}].`)) return;
-                
-                await updateDoc(doc(db, "P2P_Order", orderId), { status: "SELESAI", waktu_update: serverTimestamp() });
-                const snapTkn = await getDocs(query(collection(db, "Database_Token"), where("kode_token", "==", kodeToken)));
-                if(!snapTkn.empty) {
-                    await updateDoc(doc(db, "Database_Token", snapTkn.docs[0].id), {
-                        dipakai_oleh: null, pemilik: pembeli, pemilik_username: pembeli, status: "AKTIF", distribusi_ke: "USER" 
+            } else {
+                if (!confirm(`Yakin ingin MEMAKSA ACC transaksi P2P ini?\nToken terkunci akan dipindahkan ke akun Pembeli [${oData.pembeli_user || oData.pembeli}].`)) return;
+                const tokenIds = Array.isArray(oData.token_dikirim) ? oData.token_dikirim : [];
+                for (const tId of tokenIds) {
+                    await updateDoc(doc(db, "Database_Token", tId), {
+                        dipakai_oleh: null,
+                        pemilik: oData.pembeli,
+                        pemilik_username: oData.pembeli_user || oData.pembeli,
+                        pengirim: oData.penjual_user || oData.penjual || "Pusat",
+                        status: "AKTIF",
+                        waktu_transfer: serverTimestamp()
                     });
                 }
-                showToast("P2P Berhasil Diambil Alih secara Paksa!");
+                await updateDoc(doc(db, "P2P_Order", orderId), { status: "SELESAI", waktu_update: serverTimestamp() });
+                showToast(tokenIds.length > 0 ? "P2P Bypass Sukses & Token Dipindahkan!" : "Status Order diubah ke SELESAI (belum ada token terkunci).");
             }
             window.loadAntreanP2PAdmin();
-        } catch(e) { alert("Terjadi kesalahan sistem."); }
+        } catch (e) { alert("Terjadi kesalahan sistem: " + e.message); }
+    };
+
+    window.tolakP2PAdmin = async (orderId) => {
+        let alasan = prompt("Masukkan alasan pembatalan P2P:", "Order kadaluarsa / Bukti TF palsu");
+        if (alasan === null) return;
+        try {
+            const oSnap = await getDoc(doc(db, "P2P_Order", orderId));
+            if (oSnap.exists()) {
+                const tokenIds = Array.isArray(oSnap.data().token_dikirim) ? oSnap.data().token_dikirim : [];
+                for (const tId of tokenIds) {
+                    await updateDoc(doc(db, "Database_Token", tId), { status: "AKTIF" });
+                }
+            }
+            await updateDoc(doc(db, "P2P_Order", orderId), { status: "BATAL", alasan_batal: alasan, waktu_update: serverTimestamp() });
+            showToast("P2P Dibatalkan & Token Terkunci Dikembalikan ke Penjual!");
+            window.loadAntreanP2PAdmin();
+        } catch (e) { alert("Terjadi kesalahan sistem: " + e.message); }
     };
 
     window.tolakP2PAdmin = async (orderId, kodeToken) => {
@@ -2448,7 +2480,10 @@
                 maxExpMesin = Math.max(...user.daftar_mesin.map(m => m.expired_kontrak));
             }
             document.getElementById('editInpExpMesin').value = formatKeKalender(maxExpMesin);
-            
+			window._origEditSpeed = Number(user.kecepatan_hash || 0);
+            window._origEditExpMesin = document.getElementById('editInpExpMesin').value;
+            window._origEditGarasi = Array.isArray(user.daftar_mesin) ? user.daftar_mesin : [];
+			
             document.getElementById('modalEditData').style.display = 'flex'; 
         } 
     };
@@ -2480,15 +2515,20 @@
         const btn = document.getElementById('btnSimpanEditData'); 
         btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENYIMPAN..."; btn.disabled = true; 
         try { 
-            // LOGIKA GARASI MESIN: Saat Admin edit speed manual, buatkan 1 mesin khusus (Master Edit)
-            let garasiBaru = [];
-            if(spd > 0) {
-                garasiBaru.push({
-                    id_mesin: "EDIT-" + Math.random().toString(36).substr(2, 5).toUpperCase(),
-                    nominal_beli: 0,
-                    speed_bawaan: spd,
-                    expired_kontrak: expMesin
-                });
+            // Hanya timpa daftar_mesin jika Admin benar-benar mengubah Speed atau Exp Mesin
+            let speedBerubah = Math.abs(spd - (Number(window._origEditSpeed) || 0)) > 1e-12;
+            let expMesinBerubah = valExpMesin !== (window._origEditExpMesin || "");
+            let garasiBaru = Array.isArray(window._origEditGarasi) ? window._origEditGarasi : [];
+            if (speedBerubah || expMesinBerubah) {
+                garasiBaru = [];
+                if (spd > 0) {
+                    garasiBaru.push({
+                        id_mesin: "EDIT-" + Math.random().toString(36).substr(2, 5).toUpperCase(),
+                        nominal_beli: 0,
+                        speed_bawaan: spd,
+                        expired_kontrak: expMesin > 0 ? expMesin : (Date.now() + 30 * 86400000)
+                    });
+                }
             }
             // Menyimpan semua pembaruan secara terpisah (Termasuk Rekor Beli Permanen)
             await updateDoc(doc(db, "Akun_Publik", id), { 
@@ -4190,7 +4230,9 @@
             
             if (d && d['verus-coin']) {
                 globalVrscPriceIdr = d['verus-coin'].idr; 
-                globalVrscPriceUsdt = d['verus-coin'].usd; 
+                globalVrscPriceUsdt = d['verus-coin'].usd;
+				window.globalVrscPriceIdr = globalVrscPriceIdr;
+                window.globalVrscPriceUsdt = globalVrscPriceUsdt;
                 document.getElementById('widgetVrscIdr').innerHTML = "Rp " + globalVrscPriceIdr.toLocaleString('id-ID') + " <span style='color:#10b981; font-size:0.6rem;'>(Live)</span>"; 
                 document.getElementById('widgetVrscUsdt').innerText = "$ " + globalVrscPriceUsdt.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 4}); 
                 document.getElementById('setHarga').value = globalVrscPriceIdr; 
@@ -4478,35 +4520,34 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
     window.simpanConfigGame = async () => { let payload = { tipe: "GAME_CONFIG", reward_claim: getFloatVal('inpRewardGame'), bonus_claim: getFloatVal('inpBonusGame'), jam_mulai: document.getElementById('inpJamMulai').value || "00:00", jam_selesai: document.getElementById('inpJamSelesai').value || "00:00" }; try { const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "GAME_CONFIG"))); if(snap.empty) await addDoc(collection(db, "System_Config"), payload); else await updateDoc(doc(db, "System_Config", snap.docs[0].id), payload); showToast("Reward Game Disimpan!"); } catch (e) { alert("Gagal menyimpan."); } };
 
 	// --- MESIN HELP CENTER / PESAN BANTUAN ---
+        let unsubPesanBantuan = null;
+        window._pesanBantuanMap = {};
         window.loadPesanBantuan = () => {
             const list = document.getElementById('inboxListAdmin');
             if(!list) return;
+            if(unsubPesanBantuan) { unsubPesanBantuan(); unsubPesanBantuan = null; }
             
             const q = query(collection(db, "Pesan_Bantuan"), orderBy("created_at", "desc"));
-            
-            onSnapshot(q, (snap) => {
+            unsubPesanBantuan = onSnapshot(q, (snap) => {
                 let html = "";
-                
-                // 1. LOOPING UNTUK MENAMPILKAN DAFTAR PESAN & LAMPIRAN
+                window._pesanBantuanMap = {};
                 snap.forEach(d => {
                     let x = d.data(); let id = d.id;
+                    window._pesanBantuanMap[id] = x;
                     let tgl = x.created_at ? new Date(x.created_at.seconds * 1000).toLocaleString('id-ID') : '-';
                     let sttColor = x.status === 'CLOSED' ? '#10b981' : '#f59e0b';
                     let sttText = x.status === 'CLOSED' ? 'Telah Dibalas' : 'Menunggu Balasan';
-                    
-                    let safePesan = x.pesan ? x.pesan.replace(/`/g, "\\`") : "";
-                    let safeBalasan = x.balasan_admin ? x.balasan_admin.replace(/`/g, "\\`") : "";
-                    let lampiranUrl = x.lampiran_url || ""; 
+                    let iconFoto = x.lampiran_url ? ` <i class='fa-solid fa-paperclip' style='color:#38bdf8;'></i>` : "";
 
                     html += `
-                    <div class='inbox-item' onclick='window.bukaModalBalas("${id}", "${x.username || 'Member'}", "${x.email}", \`${safePesan}\`, \`${safeBalasan}\`, "${lampiranUrl}")'>
+                    <div class='inbox-item' onclick='window.bukaModalBalas("${id}")'>
                         <div style='flex:1;'>
                             <div style='display:flex; justify-content:space-between; margin-bottom:5px;'>
-                                <b style='color:#38bdf8;'><i class='fa-solid fa-user'></i> ${x.username || x.email}</b>
+                                <b style='color:#38bdf8;'><i class='fa-solid fa-user'></i> ${x.username || x.email}${iconFoto}</b>
                                 <span style='font-size:0.7rem; color:#94a3b8;'>${tgl}</span>
                             </div>
                             <div style='font-size:0.8rem; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:250px;'>
-                                ${x.pesan}
+                                ${x.pesan || '(Lampiran Foto)'}
                             </div>
                         </div>
                         <div style='margin-left:15px;'>
@@ -4514,46 +4555,35 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         </div>
                     </div>`;
                 });
-                
                 list.innerHTML = html || "<div style='padding:20px; text-align:center; color:#10b981;'><i class='fa-solid fa-check-circle'></i> Kotak masuk bersih! Tidak ada laporan.</div>";
-
-                // 2. SISTEM NOTIFIKASI ADMIN KETIKA ADA PESAN BARU MASUK
-                snap.docChanges().forEach((change) => { 
-                    if (change.type === "added") { 
-                        let d = change.doc.data(); 
-                        // Munculkan notif hanya jika pesan baru saja dikirim (umur pesan kurang dari 8 detik)
-                        if(d.created_at && (Date.now() - (d.created_at.seconds * 1000) < 8000)) {
-                            let namaPengirim = d.username || d.email || "Member";
-                            let cuplikanPesan = d.pesan.length > 30 ? d.pesan.substring(0, 30) + "..." : d.pesan;
-                            
-                            // Gunakan fungsi pop-up Admin yang sudah ada
-                            if(typeof window.tampilkanPopUpAdmin === 'function') {
-                                window.tampilkanPopUpAdmin(`?? TIKET BANTUAN BARU!\nDari: ${namaPengirim}\nKeluhan: "${cuplikanPesan}"`);
-                            } else {
-                                window.showToast(`?? Pesan baru dari ${namaPengirim}`);
-                            }
-                        } 
-                    } 
-                });
             });
         };
 
-        window.bukaModalBalas = (id, user, email, pesan, balasan) => {
+        window.bukaModalBalas = (id) => {
+            const x = window._pesanBantuanMap[id];
+            if (!x) return;
             document.getElementById('replyDocId').value = id;
-            document.getElementById('replyUserTitle').innerText = user + " (" + email + ")";
+            document.getElementById('replyUserTitle').innerText = (x.username || 'Member') + " (" + (x.email || '-') + ")";
             
+            let lampiranHtml = "";
+            if (x.lampiran_url) {
+                window._imgCache["help_" + id] = x.lampiran_url;
+                lampiranHtml = `<div style='margin-top:8px;'><img src="${x.lampiran_url}" onclick='window.bukaGambarByKey("help_${id}")' style='max-width:100%; max-height:180px; border-radius:8px; border:1px solid #38bdf8; cursor:pointer;' title='Klik untuk perbesar'/></div>`;
+            }
+
             let chatHtml = `
                 <div style='display:flex; flex-direction:column; gap:10px;'>
                     <div class='chat-bubble chat-user'>
                         <div style='font-size:0.65rem; color:#38bdf8; margin-bottom:3px;'><i class='fa-solid fa-user'></i> Pesan Member</div>
-                        <div style='color:#e2e8f0;'>${pesan}</div>
+                        <div style='color:#e2e8f0; white-space:pre-line;'>${x.pesan || '-'}</div>
+                        ${lampiranHtml}
                     </div>`;
             
-            if(balasan && balasan.trim() !== "") {
+            if (x.balasan_admin && x.balasan_admin.trim() !== "") {
                 chatHtml += `
                     <div class='chat-bubble chat-admin'>
                         <div style='font-size:0.65rem; color:#10b981; margin-bottom:3px;'><i class='fa-solid fa-headset'></i> Balasan Admin Pusat</div>
-                        <div style='color:#fff;'>${balasan}</div>
+                        <div style='color:#fff; white-space:pre-line;'>${x.balasan_admin}</div>
                     </div>`;
             }
             
@@ -4772,7 +4802,8 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                     // PINDAHKAN KE LUAR IF AGAR TIDAK ERROR
                     let linkBuktiQris = "";
                     if (x.jenis === "QRIS" && x.bukti_qris) {
-                        linkBuktiQris = `<br/><a href="${x.bukti_qris}" target="_blank" style="background:#a855f7; color:#fff; display:inline-block; padding:4px 8px; border-radius:4px; text-decoration:none; font-size:0.65rem; font-weight:bold; margin-bottom:5px;"><i class="fa-solid fa-qrcode"></i> Lihat Barcode QRIS</a>`;
+                        window._imgCache["qris_" + d.id] = x.bukti_qris;
+linkBuktiQris = `<br/><button type='button' onclick='window.bukaGambarByKey("qris_${d.id}")' style="background:#a855f7; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:0.65rem; font-weight:bold; margin:4px 0; cursor:pointer;"><i class="fa-solid fa-qrcode"></i> Lihat Barcode QRIS</button>`;
                     }
 
                     if (sT === "PENDING" || sT === "MENUNGGU_ACC") {
@@ -4916,7 +4947,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
 
                 // 4. Catat di Buku Mutasi Pusat (PPOB_OUT Refund) agar sistem Audit Likuiditas anti tekor tidak berantakan
                 await addDoc(collection(db, "Mutasi_Pusat"), { 
-                    jenis: "PPOB_OUT", 
+                    jenis: "PPOB_REFUND", 
                     nominal: harga_bayar, 
                     deskripsi: `REFUND PPOB GAGAL: ${email} - ${jenis} ${nominal}`, 
                     waktu: serverTimestamp() 
@@ -5751,7 +5782,8 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 snap.forEach(d => {
                     let x = d.data();
                     let tgl = x.waktu_lapor ? new Date(x.waktu_lapor.seconds * 1000).toLocaleString('id-ID') : '-';
-                    let linkBukti = x.bukti_tf ? `<br/><a href="${x.bukti_tf}" target="_blank" style="color:#f1c40f; font-size:0.7rem; text-decoration:none;"><i class="fa-solid fa-image"></i> Lihat Struk</a>` : "";
+                    let linkBukti = "";
+if (x.bukti_tf) { window._imgCache["setor_" + d.id] = x.bukti_tf; linkBukti = `<br/><button type='button' onclick='window.bukaGambarByKey("setor_${d.id}")' style="background:transparent; border:1px solid #f1c40f; color:#f1c40f; padding:2px 6px; border-radius:4px; font-size:0.65rem; cursor:pointer; margin-top:4px;"><i class="fa-solid fa-image"></i> Lihat Struk</button>`; }
                     html += `<tr>
                         <td style='font-size:0.75rem; color:#94a3b8;'>${tgl}</td>
                         <td><b style='color:#38bdf8;'>${x.username}</b></td>
@@ -5856,9 +5888,8 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         let badgeStatus = x.status === "DISETUJUI" 
                             ? `<span style="background:rgba(46,204,113,0.2); color:#2ecc71; padding:2px 6px; border-radius:4px; font-weight:bold;">ACC</span>`
                             : `<span style="background:rgba(239,68,68,0.2); color:#ef4444; padding:2px 6px; border-radius:4px; font-weight:bold;">DITOLAK</span>`;
-                        let linkStruk = x.bukti_tf 
-                            ? `<a href="${x.bukti_tf}" target="_blank" style="color:#38bdf8; text-decoration:none;"><i class="fa-solid fa-image"></i> Cek</a>` 
-                            : `<span style="color:#64748b;">-</span>`;
+                        let linkStruk = `<span style="color:#64748b;">-</span>`;
+if (x.bukti_tf) { window._imgCache["rsetor_" + d.id] = x.bukti_tf; linkStruk = `<button type='button' onclick='window.bukaGambarByKey("rsetor_${d.id}")' style="background:transparent; border:1px solid #38bdf8; color:#38bdf8; padding:2px 6px; border-radius:4px; font-size:0.65rem; cursor:pointer;"><i class="fa-solid fa-image"></i> Cek</button>`; }
 
                         html += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                             <td style="padding:6px; color:#94a3b8;">${tgl}</td>
@@ -5944,15 +5975,15 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         if(isInitialRadarLoad) { isInitialRadarLoad = false; return; } // Abaikan data masa lalu saat load pertama
                         
                         snapshot.docChanges().forEach(async (change) => {
-                            if (change.type === "modified") { 
+                            if (change.type === "added") { 
                                 let order = change.doc.data();
-                                let qtyKoin = formatKripto(order.jumlah_vrsc);
-                                let hargaRp = order.total_bayar_rp.toLocaleString('id-ID');
-                                let msg = `🚀 LAKU KERAS! Transaksi P2P Berhasil! Member [ ${order.pembeli || 'Anonymous'} ] sukses memborong ${qtyKoin} VRSC seharga Rp ${hargaRp}. Pastikan Anda tidak ketinggalan momen ini!`;
+                                let qtyTkn = order.qty || 1;
+                                let jenisTkn = order.jenis_token || "TOKEN";
+                                let hargaRp = Number(order.total_harga || order.total_bayar_rp || 0).toLocaleString('id-ID');
+                                let namaPembeli = order.pembeli_user || order.pembeli || 'Member';
+                                let msg = `🚀 LAKU KERAS! Transaksi P2P Berhasil! Member [ ${namaPembeli} ] sukses membeli ${qtyTkn}x Token ${jenisTkn} senilai Rp ${hargaRp}. Pastikan Anda tidak ketinggalan momen ini!`;
                                 
-                                // Siarkan ke Aplikasi
                                 await addDoc(collection(db, "Notifikasi_Global"), { pesan: msg, pengirim: "Radar P2P", timestamp_local: Date.now() });
-                                // Tembak ke Facebook Page
                                 if(cfg.fb_active) window.tembakFacebookGraph(cfg, msg);
                             }
                         });
