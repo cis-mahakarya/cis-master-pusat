@@ -1199,6 +1199,70 @@
           <button class='btn-main' onclick='window.simpanMenuPpob()' style='width:100%; margin-top:15px; background:#a855f7; color:#fff;'><i class='fa-solid fa-save'></i> SIMPAN PENGATURAN MENU</button>
       </div>
 
+		<!-- KOTAK DAFTAR HARGA PRODUK PPOB MANUAL -->
+      <div class='card-panel' style='border-top: 2px solid #facc15; margin-bottom:20px;'>
+        <h4 style='margin-top:0; color:#facc15;'><i class='fa-solid fa-list-ol'></i> Daftar Harga Produk PPOB (Manual)</h4>
+        <p style='font-size:0.75rem; color:#94a3b8; margin-bottom:15px;'>Atur daftar layanan dan harga jual final ke member secara manual. Jika kategori diisi di sini, Web Member otomatis memakai daftar ini.</p>
+
+        <div style='display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:10px;'>
+          <div class='form-group' style='margin:0;'>
+            <label>Kategori Layanan</label>
+            <select id='ppobProdJenis' style='border-color:#facc15;'>
+              <option value='PULSA'>Pulsa Reguler</option>
+              <option value='KUOTA'>Paket Kuota</option>
+              <option value='PLN'>Token Listrik (PLN)</option>
+              <option value='EWALLET'>Top Up E-Wallet</option>
+              <option value='GAME'>Voucher Game</option>
+              <option value='TIKTOK'>Koin TikTok</option>
+              <option value='QRIS'>Pembayaran QRIS</option>
+            </select>
+          </div>
+          <div class='form-group' style='margin:0;'>
+            <label>Nama Produk / Nominal</label>
+            <input id='ppobProdNama' type='text' placeholder='Cth: Token PLN 20.000' style='border-color:#facc15;'>
+          </div>
+          <div class='form-group' style='margin:0;'>
+            <label>Modal Provider (Rp)</label>
+            <input id='ppobProdModal' type='number' placeholder='Cth: 20200' style='border-color:#475569;'>
+          </div>
+          <div class='form-group' style='margin:0;'>
+            <label style='color:#4ade80;'>Harga Jual Member (Rp)</label>
+            <input id='ppobProdHarga' type='number' placeholder='Cth: 22000' style='border-color:#4ade80; color:#4ade80; font-weight:bold;'>
+          </div>
+        </div>
+
+        <input type='hidden' id='ppobProdEditId' value=''>
+        <div style='display:flex; gap:8px; margin-bottom:18px;'>
+          <button type='button' id='btnSimpanProdukPpob' class='btn-main' onclick='window.simpanProdukPpobMaster()' style='background:#facc15; color:#0f172a; flex:2;'><i class='fa-solid fa-plus'></i> TAMBAH PRODUK PPOB</button>
+          <button type='button' id='btnBatalEditPpob' class='btn-main' onclick='window.batalEditProdukPpob()' style='background:#334155; color:#fff; flex:1; display:none;'>BATAL</button>
+        </div>
+
+        <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;'>
+          <select id='filterProdukPpobMaster' onchange='window.renderTabelProdukPpob()' style='width:auto; padding:6px 10px; font-size:0.78rem; border-color:#38bdf8; color:#38bdf8; font-weight:bold;'>
+            <option value='ALL'>Semua Kategori</option>
+            <option value='PULSA'>Pulsa Reguler</option>
+            <option value='KUOTA'>Paket Kuota</option>
+            <option value='PLN'>Token Listrik (PLN)</option>
+            <option value='EWALLET'>Top Up E-Wallet</option>
+            <option value='GAME'>Voucher Game</option>
+            <option value='TIKTOK'>Koin TikTok</option>
+            <option value='QRIS'>Pembayaran QRIS</option>
+          </select>
+          <button type='button' class='action-btn bg-dark' onclick='window.loadProdukPpobMaster()' style='margin:0;'><i class='fa-solid fa-rotate'></i> Refresh Daftar</button>
+        </div>
+
+        <div class='table-wrap' style='max-height:280px; overflow-y:auto;'>
+          <table>
+            <thead style='position:sticky; top:0; background:#1e293b; z-index:1;'>
+              <tr><th>Kategori</th><th>Nama Produk</th><th style='text-align:right;'>Modal &amp; Harga Jual</th><th style='text-align:center;'>Aksi</th></tr>
+            </thead>
+            <tbody id='tblProdukPpobMaster'>
+              <tr><td colspan='4' style='text-align:center; color:#94a3b8;'>Memuat daftar produk PPOB...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+		
 		<!-- KOTAK TOP UP SALDO SERVER (DIGIFLAZZ) -->
       <div class='card-panel' style='border-top: 2px solid #2ecc71; margin-bottom:20px;'>
         <h4 style='margin-top:0; color:#2ecc71;'><i class='fa-solid fa-building-columns'></i> Top Up Saldo Server (Digiflazz)</h4>
@@ -1843,7 +1907,7 @@
         if(id === 'scr-akuntansi') window.loadAkuntansiPusat();
         if(id === 'scr-miner' || id === 'scr-reward') window.loadUser();
         if(id === 'scr-bantuan') window.loadPesanBantuan();
-        if(id === 'scr-ppob') { window.loadConfigPpob(); window.loadConfigStaking(); window.loadRiwayatPpob(); }
+        if(id === 'scr-ppob') { window.loadConfigPpob(); window.loadProdukPpobMaster(); window.loadConfigStaking(); window.loadRiwayatPpob(); }
         if(id === 'scr-likuiditas') {
             window.loadLikuiditas();
             window.loadRekeningMaster();
@@ -5003,7 +5067,128 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             } catch(e) { alert("Gagal menyimpan pengaturan."); }
             btn.innerHTML = "<i class='fa-solid fa-save'></i> SIMPAN PENGATURAN MENU"; btn.disabled = false;
         };
-           
+
+		// --- MESIN DAFTAR HARGA PRODUK PPOB MANUAL ---
+        window.cachedProdukPpob = [];
+
+        window.loadProdukPpobMaster = async () => {
+            const tbody = document.getElementById('tblProdukPpobMaster');
+            if (!tbody) return;
+            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#94a3b8;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat daftar produk...</td></tr>";
+            try {
+                const snap = await getDocs(collection(db, "Config_PPOB_Produk"));
+                let arr = [];
+                snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+                arr.sort((a, b) => {
+                    let cmp = String(a.jenis || "").localeCompare(String(b.jenis || ""));
+                    return cmp !== 0 ? cmp : (Number(a.harga) || 0) - (Number(b.harga) || 0);
+                });
+                window.cachedProdukPpob = arr;
+                window.renderTabelProdukPpob();
+            } catch (e) {
+                tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#ef4444;'>Gagal memuat daftar produk PPOB.</td></tr>";
+            }
+        };
+
+        window.renderTabelProdukPpob = () => {
+            const tbody = document.getElementById('tblProdukPpobMaster');
+            if (!tbody) return;
+            const filterKat = document.getElementById('filterProdukPpobMaster')?.value || "ALL";
+            const rows = (window.cachedProdukPpob || []).filter(p => filterKat === "ALL" || p.jenis === filterKat);
+
+            if (rows.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:15px;'>Belum ada produk manual. Web Member sementara memakai harga bawaan.</td></tr>";
+                return;
+            }
+
+            let html = "";
+            rows.forEach(p => {
+                const modalRp = Number(p.modal) || 0;
+                const hargaRp = Number(p.harga) || 0;
+                const marginRp = modalRp > 0 ? (hargaRp - modalRp) : 0;
+                const infoMargin = modalRp > 0
+                    ? `<div style='font-size:0.68rem; color:#94a3b8;'>Modal: Rp ${modalRp.toLocaleString('id-ID')} (<span style='color:${marginRp >= 0 ? '#facc15' : '#ef4444'};'>${marginRp >= 0 ? '+' : ''}Rp ${marginRp.toLocaleString('id-ID')}</span>)</div>`
+                    : "";
+
+                html += `<tr>
+                    <td><span class='badge bg-yellow'>${p.jenis}</span></td>
+                    <td style='font-weight:bold; color:#e2e8f0;'>${p.nama}</td>
+                    <td style='text-align:right;'><b style='color:#4ade80;'>Rp ${hargaRp.toLocaleString('id-ID')}</b>${infoMargin}</td>
+                    <td style='text-align:center; white-space:nowrap;'>
+                        <button type='button' class='action-btn btn-edit' onclick='window.editProdukPpobMaster("${p.id}")' title='Edit'><i class='fa-solid fa-pen'></i></button>
+                        <button type='button' class='action-btn btn-del' onclick='window.hapusProdukPpobMaster("${p.id}")' title='Hapus'><i class='fa-solid fa-trash'></i></button>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        };
+
+        window.simpanProdukPpobMaster = async () => {
+            const editId = document.getElementById('ppobProdEditId').value;
+            const jenis = document.getElementById('ppobProdJenis').value;
+            const nama = document.getElementById('ppobProdNama').value.trim().replace(/[|"']/g, "");
+            const modal = parseInt(document.getElementById('ppobProdModal').value, 10) || 0;
+            const harga = parseInt(document.getElementById('ppobProdHarga').value, 10) || 0;
+
+            if (!jenis || !nama) return alert("Pilih kategori dan isi nama produk!");
+            if (harga <= 0) return alert("Harga jual member harus lebih dari 0!");
+
+            const btn = document.getElementById('btnSimpanProdukPpob');
+            btn.disabled = true;
+            btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENYIMPAN...";
+
+            try {
+                const payload = { jenis, nama, modal, harga, updated_at: serverTimestamp() };
+                if (editId) {
+                    await updateDoc(doc(db, "Config_PPOB_Produk", editId), payload);
+                    window.showToast("Produk PPOB diperbarui!");
+                } else {
+                    payload.created_at = serverTimestamp();
+                    await addDoc(collection(db, "Config_PPOB_Produk"), payload);
+                    window.showToast("Produk PPOB ditambahkan!");
+                }
+                window.batalEditProdukPpob();
+                window.loadProdukPpobMaster();
+            } catch (e) {
+                alert("Gagal menyimpan produk PPOB: " + e.message);
+            }
+            btn.disabled = false;
+            if (!document.getElementById('ppobProdEditId').value) {
+                btn.innerHTML = "<i class='fa-solid fa-plus'></i> TAMBAH PRODUK PPOB";
+            }
+        };
+
+        window.editProdukPpobMaster = (id) => {
+            const p = (window.cachedProdukPpob || []).find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('ppobProdEditId').value = p.id;
+            document.getElementById('ppobProdJenis').value = p.jenis || 'PULSA';
+            document.getElementById('ppobProdNama').value = p.nama || '';
+            document.getElementById('ppobProdModal').value = p.modal || '';
+            document.getElementById('ppobProdHarga').value = p.harga || '';
+            document.getElementById('btnSimpanProdukPpob').innerHTML = "<i class='fa-solid fa-save'></i> UPDATE PRODUK PPOB";
+            document.getElementById('btnBatalEditPpob').style.display = 'block';
+            document.getElementById('ppobProdNama').focus();
+        };
+
+        window.batalEditProdukPpob = () => {
+            document.getElementById('ppobProdEditId').value = '';
+            document.getElementById('ppobProdNama').value = '';
+            document.getElementById('ppobProdModal').value = '';
+            document.getElementById('ppobProdHarga').value = '';
+            document.getElementById('btnSimpanProdukPpob').innerHTML = "<i class='fa-solid fa-plus'></i> TAMBAH PRODUK PPOB";
+            document.getElementById('btnBatalEditPpob').style.display = 'none';
+        };
+
+        window.hapusProdukPpobMaster = async (id) => {
+            if (!confirm("Hapus produk PPOB ini dari daftar harga?")) return;
+            try {
+                await deleteDoc(doc(db, "Config_PPOB_Produk", id));
+                window.showToast("Produk PPOB dihapus!");
+                window.loadProdukPpobMaster();
+            } catch (e) { alert("Gagal menghapus produk PPOB."); }
+        };
+	
         // --- MESIN RIWAYAT & EKSEKUSI PPOB MANUAL ---
         window.loadRiwayatPpob = async () => {
             const tbody = document.getElementById('tblRiwayatPpob');
