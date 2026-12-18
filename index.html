@@ -557,15 +557,32 @@
         </div>
       </div>
 
-      <!-- ACCORDION 2: Multiplier -->
+    <!-- ACCORDION 2: Multiplier -->
       <div class='accordion-item'>
         <div class='accordion-header' onclick='toggleAccordion(this)'>
-            <span style='color:#ef4444;'><i class='fa-solid fa-gauge-high'></i> Kontrol Kecepatan Koin (Multiplier)</span>
+            <span style='color:#ef4444;'><i class='fa-solid fa-gauge-high'></i> Kontrol Kecepatan Mining (Perlambat / Normal / Percepat)</span>
             <i class='fa-solid fa-chevron-down chevron'></i>
         </div>
         <div class='accordion-content'>
             <div class='accordion-inner'>
-                <div class='form-group'><label>Pengali Kecepatan (Multiplier)</label><input id='inpSpeedMultiplier' inputmode='decimal' step='0.1' style='border-color:#ef4444; font-size:1.2rem; font-family:Orbitron; font-weight:bold; color:#f87171;' type='number' value='1.0'></div>
+                <div style='background:#0b0f19; border:1px dashed #ef4444; border-radius:8px; padding:12px; margin-bottom:12px; text-align:center;'>
+                    <div style='font-size:0.7rem; color:#94a3b8; margin-bottom:4px;'>STATUS KECEPATAN GLOBAL SAAT INI</div>
+                    <div id='badgeStatusMultiplier' style='font-family:Orbitron; font-size:1rem; font-weight:900; color:#4ade80;'>NORMAL (1.0x / 100%)</div>
+                </div>
+
+                <label style='margin-bottom:8px;'>Pilih Cepat (Antisipasi):</label>
+                <div style='display:grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap:8px; margin-bottom:15px;'>
+                    <button type='button' class='action-btn' onclick='window.setPresetMultiplier(0.25)' style='margin:0; padding:10px 6px; background:#dc2626; font-weight:bold;'>🐢 0.25x (25%)</button>
+                    <button type='button' class='action-btn' onclick='window.setPresetMultiplier(0.5)' style='margin:0; padding:10px 6px; background:#f59e0b; color:#0f172a; font-weight:bold;'>🐌 0.5x (50%)</button>
+                    <button type='button' class='action-btn' onclick='window.setPresetMultiplier(1.0)' style='margin:0; padding:10px 6px; background:#10b981; font-weight:bold;'>✅ Normal (1x)</button>
+                    <button type='button' class='action-btn' onclick='window.setPresetMultiplier(1.5)' style='margin:0; padding:10px 6px; background:#3b82f6; font-weight:bold;'>⚡ 1.5x (150%)</button>
+                    <button type='button' class='action-btn' onclick='window.setPresetMultiplier(2.0)' style='margin:0; padding:10px 6px; background:#8b5cf6; font-weight:bold;'>🚀 2.0x (200%)</button>
+                </div>
+
+                <div class='form-group'>
+                    <label>Pengali Kecepatan Custom (0.1 = 10%, 1.0 = Normal, 2.0 = 2x Lipat)</label>
+                    <input id='inpSpeedMultiplier' inputmode='decimal' oninput='window.updateBadgeMultiplier(this.value)' style='border-color:#ef4444; font-size:1.2rem; font-family:Orbitron; font-weight:bold; color:#f87171;' type='text' value='1.0'>
+                </div>
                 <button class='btn-main' onclick='simpanSpeedMultiplier()' style='background:#ef4444; margin-top:10px;'><i class='fa-solid fa-save'></i> Update Kecepatan Global</button>
             </div>
         </div>
@@ -3522,8 +3539,63 @@
     };
     // --- END ---
 
-    async function loadSpeedMultiplier() { const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "SPEED_MULTIPLIER"))); if(!snap.empty) { const data = snap.docs[0].data(); globalSpeedMultiplier = data.multiplier || 1.0; let inpMultiplier = document.getElementById('inpSpeedMultiplier'); if(inpMultiplier) inpMultiplier.value = globalSpeedMultiplier; } }
-    window.simpanSpeedMultiplier = async () => { let multiplierVal = parseFloat(document.getElementById('inpSpeedMultiplier').value) || 1.0; if(multiplierVal <= 0) return alert("Pengali tidak boleh 0 atau minus!"); const btn = document.querySelector(`button[onclick='simpanSpeedMultiplier()']`); btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Menyimpan..."; btn.disabled = true; const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "SPEED_MULTIPLIER"))); let payload = { tipe: "SPEED_MULTIPLIER", multiplier: multiplierVal }; try { if(snap.empty) await addDoc(collection(db, "System_Config"), payload); else await updateDoc(doc(db, "System_Config", snap.docs[0].id), payload); globalSpeedMultiplier = multiplierVal; showToast("Kecepatan Global Diupdate!"); } catch(e) { alert("Gagal menyimpan."); } btn.innerHTML = "<i class='fa-solid fa-save'></i> Update Kecepatan Global"; btn.disabled = false; };
+        window.updateBadgeMultiplier = (rawVal) => {
+        let val = parseFloat(String(rawVal ?? "1").replace(/,/g, '.')) || 0;
+        const badge = document.getElementById('badgeStatusMultiplier');
+        if (!badge) return;
+        let persen = Math.round(val * 100);
+        if (val <= 0) {
+            badge.innerText = "TIDAK VALID (HARUS > 0)";
+            badge.style.color = "#ef4444";
+        } else if (val < 1) {
+            badge.innerText = `DIPERLAMBAT (${val}x / ${persen}%)`;
+            badge.style.color = "#f59e0b";
+        } else if (val === 1) {
+            badge.innerText = "NORMAL (1.0x / 100%)";
+            badge.style.color = "#4ade80";
+        } else {
+            badge.innerText = `DIPERCEPAT (${val}x / ${persen}%)`;
+            badge.style.color = "#38bdf8";
+        }
+    };
+
+    window.setPresetMultiplier = (val) => {
+        const inp = document.getElementById('inpSpeedMultiplier');
+        if (inp) inp.value = val;
+        window.updateBadgeMultiplier(val);
+    };
+
+    async function loadSpeedMultiplier() {
+        const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "SPEED_MULTIPLIER")));
+        if (!snap.empty) {
+            const data = snap.docs[0].data();
+            globalSpeedMultiplier = Number(data.multiplier) || 1.0;
+            let inpMultiplier = document.getElementById('inpSpeedMultiplier');
+            if (inpMultiplier) inpMultiplier.value = globalSpeedMultiplier;
+        }
+        window.updateBadgeMultiplier(globalSpeedMultiplier);
+    }
+
+    window.simpanSpeedMultiplier = async () => {
+        let multiplierVal = getFloatVal('inpSpeedMultiplier');
+        if (multiplierVal <= 0) return alert("Pengali tidak boleh 0 atau minus! (Contoh: 0.5 untuk 50%, 1.0 untuk Normal, 2.0 untuk 2x)");
+        const btn = document.querySelector(`button[onclick='simpanSpeedMultiplier()']`);
+        btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> Menyimpan...";
+        btn.disabled = true;
+        const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "SPEED_MULTIPLIER")));
+        let payload = { tipe: "SPEED_MULTIPLIER", multiplier: multiplierVal, updated_at: serverTimestamp() };
+        try {
+            if (snap.empty) await addDoc(collection(db, "System_Config"), payload);
+            else await updateDoc(doc(db, "System_Config", snap.docs[0].id), payload);
+            globalSpeedMultiplier = multiplierVal;
+            window.updateBadgeMultiplier(multiplierVal);
+            showToast(`Kecepatan Global Diupdate: ${multiplierVal}x (${Math.round(multiplierVal * 100)}%)`);
+        } catch (e) {
+            alert("Gagal menyimpan kecepatan global.");
+        }
+        btn.innerHTML = "<i class='fa-solid fa-save'></i> Update Kecepatan Global";
+        btn.disabled = false;
+    };
 
     window.loadAkuntansiPusat = async () => {
             const tbody = document.getElementById('tblAkuntansiPusat');
