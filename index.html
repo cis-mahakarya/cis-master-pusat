@@ -1818,6 +1818,7 @@
 	
 <script type='module'>
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+	import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check.js";
     import { getFirestore, collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy, where, onSnapshot, limit, writeBatch, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 	import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 	import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
@@ -1834,6 +1835,10 @@
   };
 
     const app = initializeApp(firebaseConfig);
+	initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider("6Ld8gkouAAAAAN621jBwNm5rLzoa9kjec9eTsp47"),
+      isTokenAutoRefreshEnabled: true
+    });
 	const db = getFirestore(app);
 	const auth = getAuth(app);
 	
@@ -1884,16 +1889,63 @@
 
     window.togglePassMaster = (id, icon) => { const inp = document.getElementById(id); if (inp.type === 'password') { inp.type = 'text'; icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); } else { inp.type = 'password'; icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); } };
     window.showToast = (msg) => { const box = document.getElementById('toastBox'); document.getElementById('toastMsg').innerText = msg; box.style.opacity = 1; box.style.visibility = 'visible'; box.style.top = '50px'; setTimeout(() => { box.style.opacity = 0; box.style.visibility = 'hidden'; box.style.top = '20px'; }, 3000); };
-	window._imgCache = {};
-    window.bukaGambarByKey = (key) => {
-        const urlData = window._imgCache[key];
-        if (!urlData) return window.showToast("Gambar bukti tidak ditemukan!");
-        const win = window.open("", "_blank");
-        if (win) {
-            win.document.write(`<html><head><title>Lampiran Bukti CIS</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0; background:#0b0f19; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; font-family:sans-serif; color:#fff;"><img src="${urlData}" style="max-width:95%; max-height:85vh; border-radius:10px; border:2px solid #38bdf8;"/><button onclick="window.close()" style="margin-top:20px; padding:10px 25px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">TUTUP GAMBAR</button></body></html>`);
-            win.document.close();
+	    window._imgCache = {};
+    window._buktiResolvedCache = new Map();
+
+    window.ambilDataBukti = async (urlData) => {
+        if (!urlData) return "";
+        if (typeof urlData === "string" && urlData.startsWith("BUKTI_ID:")) {
+            const buktiId = urlData.replace("BUKTI_ID:", "").trim();
+            if (window._buktiResolvedCache.has(buktiId)) {
+                return window._buktiResolvedCache.get(buktiId);
+            }
+            const snapBukti = await getDoc(doc(db, "Bukti_Gambar", buktiId));
+            if (snapBukti.exists() && snapBukti.data().data) {
+                const imgSrc = snapBukti.data().data;
+                window._buktiResolvedCache.set(buktiId, imgSrc);
+                return imgSrc;
+            }
+            return "";
+        }
+        return urlData;
+    };
+
+    window.bukaGambarByKey = async (key) => {
+        const rawData = window._imgCache[key];
+        if (!rawData) return window.showToast("Gambar bukti tidak ditemukan!");
+
+        let overlay = document.getElementById('modalPreviewBuktiMaster');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'modalPreviewBuktiMaster';
+            overlay.style.cssText = 'position:fixed; inset:0; background:rgba(2,6,23,0.95); z-index:99999999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;';
+            overlay.innerHTML = `
+                <div id="loadingPreviewBuktiMaster" style="display:none; color:#38bdf8; font-size:0.9rem; font-weight:bold; margin-bottom:12px;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat foto bukti...</div>
+                <img id="imgPreviewBuktiMaster" src="" style="max-width:95%; max-height:78vh; border-radius:10px; border:2px solid #38bdf8; object-fit:contain;"/>
+                <button type="button" onclick="document.getElementById('modalPreviewBuktiMaster').style.display='none'" style="margin-top:18px; padding:12px 28px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-weight:bold; font-size:0.9rem; cursor:pointer;">TUTUP GAMBAR</button>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        const imgEl = document.getElementById('imgPreviewBuktiMaster');
+        const loadEl = document.getElementById('loadingPreviewBuktiMaster');
+        overlay.style.display = 'flex';
+        if (imgEl) { imgEl.src = ""; imgEl.style.display = 'none'; }
+        if (loadEl) { loadEl.style.display = 'block'; loadEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat foto bukti...'; }
+
+        try {
+            const imgSrc = await window.ambilDataBukti(rawData);
+            if (imgSrc) {
+                if (loadEl) loadEl.style.display = 'none';
+                if (imgEl) { imgEl.src = imgSrc; imgEl.style.display = 'block'; }
+            } else {
+                if (loadEl) loadEl.innerHTML = '<span style="color:#ef4444;">Foto bukti tidak ditemukan di server.</span>';
+            }
+        } catch (e) {
+            if (loadEl) loadEl.innerHTML = '<span style="color:#ef4444;">Gagal memuat foto bukti. Coba lagi.</span>';
         }
     };
+
 	
     window.openScreen = (id) => {
         document.getElementById('mainDashboard').style.display = 'none'; document.getElementById(id).style.display = 'flex';
@@ -2764,6 +2816,7 @@
             await hapusBatchByQuery("Transaksi_PPOB", "email", cleanEmail);
             await hapusBatchByQuery("Pesan_Bantuan", "email", cleanEmail);
             await hapusBatchByQuery("Donasi_USDT", "email", cleanEmail);
+			await hapusBatchByQuery("Bukti_Gambar", "uploader", cleanEmail);
 
             // Bersihkan catatan Mutasi_Pusat atas nama akun ini agar Audit Likuiditas tetap akurat
             if (targetUsername || cleanEmail) {
@@ -2889,6 +2942,7 @@
             await hapusByQuery("Transaksi_PPOB", "email", cleanEmail);
             await hapusByQuery("Pesan_Bantuan", "email", cleanEmail);
             await hapusByQuery("Donasi_USDT", "email", cleanEmail);
+			await hapusByQuery("Bukti_Gambar", "uploader", cleanEmail);
 
 			// Sapu bersih catatan Mutasi_Pusat atas nama akun ini agar Audit Likuiditas & Buku Kas ikut bersih
             const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -2995,7 +3049,8 @@
                 "Transaksi_PPOB",
                 "Pesan_Bantuan",
                 "Donasi_USDT",
-                "Mutasi_PPOB_Provider"
+                "Mutasi_PPOB_Provider",
+                "Bukti_Gambar"
             ];
 
             for (const kol of listKoleksiTransaksi) {
@@ -4845,16 +4900,22 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             });
         };
 
-        window.bukaModalBalas = (id) => {
+                window.bukaModalBalas = async (id) => {
             const x = window._pesanBantuanMap[id];
             if (!x) return;
             document.getElementById('replyDocId').value = id;
             document.getElementById('replyUserTitle').innerText = (x.username || 'Member') + " (" + (x.email || '-') + ")";
-            
+
             let lampiranHtml = "";
+            const thumbId = "thumbHelp_" + id;
             if (x.lampiran_url) {
                 window._imgCache["help_" + id] = x.lampiran_url;
-                lampiranHtml = `<div style='margin-top:8px;'><img src="${x.lampiran_url}" onclick='window.bukaGambarByKey("help_${id}")' style='max-width:100%; max-height:180px; border-radius:8px; border:1px solid #38bdf8; cursor:pointer;' title='Klik untuk perbesar'/></div>`;
+                const isRefId = typeof x.lampiran_url === "string" && x.lampiran_url.startsWith("BUKTI_ID:");
+                if (isRefId) {
+                    lampiranHtml = `<div style='margin-top:8px;' id='${thumbId}_wrap'><span style='font-size:0.75rem; color:#38bdf8;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat lampiran foto...</span></div>`;
+                } else {
+                    lampiranHtml = `<div style='margin-top:8px;'><img src="${x.lampiran_url}" onclick='window.bukaGambarByKey("help_${id}")' style='max-width:100%; max-height:180px; border-radius:8px; border:1px solid #38bdf8; cursor:pointer;' title='Klik untuk perbesar'/></div>`;
+                }
             }
 
             let chatHtml = `
@@ -4864,7 +4925,7 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         <div style='color:#e2e8f0; white-space:pre-line;'>${x.pesan || '-'}</div>
                         ${lampiranHtml}
                     </div>`;
-            
+
             if (x.balasan_admin && x.balasan_admin.trim() !== "") {
                 chatHtml += `
                     <div class='chat-bubble chat-admin'>
@@ -4872,11 +4933,27 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                         <div style='color:#fff; white-space:pre-line;'>${x.balasan_admin}</div>
                     </div>`;
             }
-            
+
             chatHtml += `</div>`;
             document.getElementById('adminChatBody').innerHTML = chatHtml;
             document.getElementById('adminReplyMsg').value = "";
             document.getElementById('modalBalasPesan').style.display = 'flex';
+
+            // Muat gambar dari koleksi Bukti_Gambar jika formatnya BUKTI_ID:...
+            if (x.lampiran_url && typeof x.lampiran_url === "string" && x.lampiran_url.startsWith("BUKTI_ID:")) {
+                try {
+                    const imgSrc = await window.ambilDataBukti(x.lampiran_url);
+                    const wrap = document.getElementById(thumbId + '_wrap');
+                    if (wrap) {
+                        wrap.innerHTML = imgSrc
+                            ? `<img src="${imgSrc}" onclick='window.bukaGambarByKey("help_${id}")' style='max-width:100%; max-height:180px; border-radius:8px; border:1px solid #38bdf8; cursor:pointer;' title='Klik untuk perbesar'/>`
+                            : `<span style='font-size:0.75rem; color:#ef4444;'>Foto lampiran tidak ditemukan.</span>`;
+                    }
+                } catch (e) {
+                    const wrap = document.getElementById(thumbId + '_wrap');
+                    if (wrap) wrap.innerHTML = `<span style='font-size:0.75rem; color:#ef4444;'>Gagal memuat lampiran foto.</span>`;
+                }
+            }
         };
 
         window.kirimBalasanAdmin = async () => {
@@ -4923,18 +5000,24 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             btn.disabled = false;
         };
 
-        window.hapusPesanBantuan = async () => {
+                window.hapusPesanBantuan = async () => {
             let id = document.getElementById('replyDocId').value;
-            if(!confirm("Hapus tiket laporan ini selamanya dari database?")) return;
-            
+            if (!confirm("Hapus tiket laporan ini selamanya dari database?")) return;
+
             try {
+                const tiket = window._pesanBantuanMap[id];
+                if (tiket && typeof tiket.lampiran_url === "string" && tiket.lampiran_url.startsWith("BUKTI_ID:")) {
+                    const buktiId = tiket.lampiran_url.replace("BUKTI_ID:", "").trim();
+                    await deleteDoc(doc(db, "Bukti_Gambar", buktiId)).catch(() => {});
+                }
                 await deleteDoc(doc(db, "Pesan_Bantuan", id));
                 window.showToast("Tiket laporan dihapus!");
                 document.getElementById('modalBalasPesan').style.display = 'none';
-            } catch(e) {
+            } catch (e) {
                 alert("Gagal menghapus tiket.");
             }
         };
+
 
 	// --- MESIN ADMIN DONASI ---
         window.loadAdminDonasi = () => {
