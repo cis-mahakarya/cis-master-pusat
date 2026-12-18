@@ -5471,7 +5471,49 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             } catch (e) { alert("Gagal menghapus produk PPOB."); }
         };
 	
-        // --- MESIN RIWAYAT & EKSEKUSI PPOB MANUAL ---
+                // --- MESIN RIWAYAT & EKSEKUSI PPOB MANUAL (DENGAN UPLOAD STRUK) ---
+        const kompresStrukPpobMaster = (file) => {
+            return new Promise((resolve, reject) => {
+                if (!file) return reject(new Error("File struk kosong."));
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("Gagal membaca file struk."));
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error("Format gambar tidak didukung (gunakan JPG/PNG)."));
+                    img.onload = () => {
+                        const maxW = 900;
+                        const maxH = 1600;
+                        const ratio = Math.min(1, maxW / img.width, maxH / img.height);
+                        const w = Math.max(1, Math.round(img.width * ratio));
+                        const h = Math.max(1, Math.round(img.height * ratio));
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        let q = 0.82;
+                        let out = canvas.toDataURL('image/jpeg', q);
+                        while (out.length > 750000 && q > 0.35) {
+                            q = Number((q - 0.1).toFixed(2));
+                            out = canvas.toDataURL('image/jpeg', q);
+                        }
+                        if (out.length > 900000) {
+                            return reject(new Error("Ukuran gambar struk terlalu besar. Coba screenshot ulang."));
+                        }
+                        resolve(out);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        };
+
+        window._ppobOrderCacheMaster = {};
+
         window.loadRiwayatPpob = async () => {
             const tbody = document.getElementById('tblRiwayatPpob');
             if(!tbody) return;
@@ -5479,27 +5521,35 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             try {
                 const snap = await getDocs(query(collection(db, "Transaksi_PPOB"), orderBy("waktu", "desc"), limit(50)));
                 let html = "";
+                window._ppobOrderCacheMaster = {};
+
                 snap.forEach(d => {
                     let x = d.data();
+                    window._ppobOrderCacheMaster[d.id] = x;
                     let tgl = x.waktu ? new Date(x.waktu.seconds * 1000).toLocaleString('id-ID') : '-';
-                    
-                    let sT = x.status.toUpperCase();
+
+                    let sT = String(x.status || "PENDING").toUpperCase();
                     let sttColor = sT === 'SUKSES' ? '#2ecc71' : (sT === 'PENDING' ? '#f59e0b' : (sT === 'MENUNGGU_ACC' ? '#a855f7' : '#ef4444'));
-                    
+
                     let actionBtns = "";
-                    
-                    // PINDAHKAN KE LUAR IF AGAR TIDAK ERROR
+
                     let linkBuktiQris = "";
                     if (x.jenis === "QRIS" && x.bukti_qris) {
                         window._imgCache["qris_" + d.id] = x.bukti_qris;
-linkBuktiQris = `<br/><button type='button' onclick='window.bukaGambarByKey("qris_${d.id}")' style="background:#a855f7; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:0.65rem; font-weight:bold; margin:4px 0; cursor:pointer;"><i class="fa-solid fa-qrcode"></i> Lihat Barcode QRIS</button>`;
+                        linkBuktiQris = `<br/><button type='button' onclick='window.bukaGambarByKey("qris_${d.id}")' style="background:#a855f7; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:0.65rem; font-weight:bold; margin:4px 0; cursor:pointer;"><i class="fa-solid fa-qrcode"></i> Lihat Barcode QRIS</button>`;
+                    }
+
+                    let btnLihatStruk = "";
+                    if (x.bukti_struk) {
+                        window._imgCache["struk_" + d.id] = x.bukti_struk;
+                        btnLihatStruk = `<div style='margin-top:5px;'><button type='button' onclick='window.bukaGambarByKey("struk_${d.id}")' style='background:#0284c7; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:0.65rem; font-weight:bold; cursor:pointer;'><i class='fa-solid fa-receipt'></i> Lihat Struk Terkirim</button></div>`;
                     }
 
                     if (sT === "PENDING" || sT === "MENUNGGU_ACC") {
                         let btnTeruskanAPI = sT === "MENUNGGU_ACC" ? `<button onclick='window.teruskanPpobApi("${d.id}")' style='background:#38bdf8; color:#0b0f19; border:none; padding:5px 8px; border-radius:4px; font-size:0.7rem; font-weight:bold; cursor:pointer; margin-top:5px; width:100%;'><i class='fa-solid fa-satellite-dish'></i> TERUSKAN KE API</button>` : "";
                         actionBtns = `
                             <div style='display:flex; gap:5px; margin-top:8px;'>
-                                <button onclick='window.accPpobManual("${d.id}", "${x.email}", ${x.harga_bayar || x.harga_jual || 0})' style='background:#2ecc71; color:#fff; border:none; padding:5px 8px; border-radius:4px; font-size:0.7rem; font-weight:bold; cursor:pointer; flex:1;'><i class='fa-solid fa-check'></i> ACC MANUAL</button>
+                                <button onclick='window.accPpobManual("${d.id}", "${x.email}", ${x.harga_bayar || x.harga_jual || 0})' style='background:#2ecc71; color:#fff; border:none; padding:5px 8px; border-radius:4px; font-size:0.7rem; font-weight:bold; cursor:pointer; flex:1;'><i class='fa-solid fa-receipt'></i> ACC &amp; STRUK</button>
                                 <button onclick='window.tolakPpobManual("${d.id}", "${x.email}", ${x.harga_bayar || x.harga_jual || 0}, "${x.jenis}", "${x.nominal}")' style='background:#ef4444; color:#fff; border:none; padding:5px 8px; border-radius:4px; font-size:0.7rem; font-weight:bold; cursor:pointer; flex:1;'><i class='fa-solid fa-xmark'></i> REFUND</button>
                             </div>
                             ${btnTeruskanAPI}
@@ -5510,7 +5560,7 @@ linkBuktiQris = `<br/><button type='button' onclick='window.bukaGambarByKey("qri
                         <td style='font-size:0.8rem; padding:8px;'><b style='color:#fff;'>${x.username}</b><br/><span style='color:#94a3b8; font-size:0.7rem;'>${tgl}</span></td>
                         <td style='font-size:0.8rem; padding:8px;'><b style='color:#38bdf8;'>${x.target || x.tujuan || '-'}</b> ${linkBuktiQris}<br/><span style='color:#cbd5e1;'>${x.jenis} ${x.nominal}</span></td>
                         <td style='font-size:0.8rem; padding:8px;'><b style='color:#fbbf24;'>Rp ${(x.harga_bayar || x.harga_jual || 0).toLocaleString('id-ID')}</b><br/><span style='background:rgba(0,0,0,0.4); padding:2px 6px; border-radius:4px; border:1px solid ${sttColor}; color:${sttColor}; font-weight:bold; font-size:0.65rem;'>${sT}</span></td>
-                        <td style='font-size:0.75rem; color:#cbd5e1; padding:8px;'>SN: ${x.sn || '-'}<br/><span style='color:#64748b;'>Ref: ${x.ref_id || '-'}</span>${actionBtns}</td>
+                        <td style='font-size:0.75rem; color:#cbd5e1; padding:8px;'>SN: ${x.sn || '-'}<br/><span style='color:#64748b;'>Ref: ${x.ref_id || '-'}</span>${btnLihatStruk}${actionBtns}</td>
                     </tr>`;
                 });
                 tbody.innerHTML = html || "<tr><td colspan='4' style='text-align:center; color:#94a3b8;'>Belum ada transaksi PPOB dari User.</td></tr>";
@@ -5526,80 +5576,193 @@ linkBuktiQris = `<br/><button type='button' onclick='window.bukaGambarByKey("qri
             } catch(e) { alert("Gagal meneruskan ke API."); }
         };
 
-        window.accPpobManual = async (id, email, hargaBayar = 0) => {
-            let snInput = prompt("Masukkan Serial Number (SN) / Token Listrik dari Jelita Reload:\n(Bisa dikosongkan jika tidak ada)", "Sukses Manual");
-            if (snInput === null) return;
+        window.accPpobManual = (id, email, hargaBayar = 0) => {
+            const trx = (window._ppobOrderCacheMaster && window._ppobOrderCacheMaster[id]) || {};
+            const bayarRp = Number(trx.harga_bayar || trx.harga_jual || hargaBayar) || 0;
 
-            let modalInput = prompt(
-                `Masukkan Modal Aktual yang terpotong di Jelita Reload (Rp):\n(Member membayar Rp ${(Number(hargaBayar) || 0).toLocaleString('id-ID')}. Ubah ke modal asli Jelita agar sisa saldo akurat)`,
-                String(Number(hargaBayar) || 0)
-            );
-            if (modalInput === null) return;
-            let modalProvider = parseInt(modalInput.replace(/[^0-9]/g, ''), 10);
-            if (isNaN(modalProvider) || modalProvider < 0) return alert("Nominal modal tidak valid!");
+            // Cari modal default dari daftar produk manual jika cocok
+            let modalDefault = bayarRp;
+            if (Array.isArray(window.cachedProdukPpob)) {
+                const cocok = window.cachedProdukPpob.find(p =>
+                    String(p.jenis || '').toUpperCase() === String(trx.jenis || '').toUpperCase() &&
+                    String(p.nama || '').trim().toLowerCase() === String(trx.nominal || '').trim().toLowerCase()
+                );
+                if (cocok && Number(cocok.modal) > 0) modalDefault = Number(cocok.modal);
+            }
 
-            try {
-                await runTransaction(db, async (tx) => {
-                    const trxRef = doc(db, "Transaksi_PPOB", id);
-                    const poolRef = doc(db, "System_Config", "liquidity_pool");
-                    const trxTx = await tx.get(trxRef);
-                    const poolTx = await tx.get(poolRef);
+            let modalEl = document.getElementById('modalAccStrukPpobMaster');
+            if (!modalEl) {
+                modalEl = document.createElement('div');
+                modalEl.id = 'modalAccStrukPpobMaster';
+                modalEl.style.cssText = 'position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);';
+                modalEl.innerHTML = `
+                    <div style='background:#0f172a; border:1px solid #2ecc71; border-radius:12px; width:100%; max-width:440px; max-height:92vh; overflow-y:auto; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.8); color:#e2e8f0;'>
+                        <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;'>
+                            <h3 style='margin:0; color:#4ade80; font-size:1rem;'><i class='fa-solid fa-receipt'></i> ACC PPOB &amp; KIRIM STRUK</h3>
+                            <button type='button' id='btnTutupModalAccStruk' style='background:none; border:none; color:#ef4444; font-size:1.2rem; cursor:pointer;'><i class='fa-solid fa-xmark'></i></button>
+                        </div>
 
-                    if (!trxTx.exists()) throw new Error("Data transaksi PPOB tidak ditemukan!");
-                    const sttLama = String(trxTx.data().status || "").toUpperCase();
-                    if (sttLama === "SUKSES" || sttLama === "GAGAL") {
-                        throw new Error("Transaksi ini sudah diproses sebelumnya!");
+                        <div id='infoOrderAccStruk' style='background:#0b0f19; border:1px dashed #334155; border-radius:8px; padding:10px; font-size:0.78rem; margin-bottom:14px; line-height:1.5;'></div>
+
+                        <div style='margin-bottom:12px;'>
+                            <label style='display:block; font-size:0.75rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;'><i class='fa-solid fa-upload'></i> Upload Gambar Struk Pihak Ketiga (Wajib)</label>
+                            <input type='file' id='inpFileStrukPpob' accept='image/*' style='width:100%; background:#0b0f19; color:#fff; border:1px solid #38bdf8; border-radius:8px; padding:8px; font-size:0.8rem; box-sizing:border-box;'>
+                            <div id='wrapPrevStrukPpob' style='display:none; margin-top:8px; text-align:center; background:#020617; padding:8px; border-radius:8px; border:1px solid #1e293b;'>
+                                <img id='imgPrevStrukPpob' src='' style='max-width:100%; max-height:210px; border-radius:6px; object-fit:contain;'>
+                            </div>
+                        </div>
+
+                        <div style='margin-bottom:12px;'>
+                            <label style='display:block; font-size:0.75rem; color:#fbbf24; font-weight:bold; margin-bottom:6px;'>Modal Aktual Provider / Jelita Reload (Rp)</label>
+                            <input type='number' id='inpModalAccStruk' style='width:100%; background:#0b0f19; color:#fff; border:1px solid #fbbf24; border-radius:8px; padding:10px; font-size:0.95rem; font-weight:bold; box-sizing:border-box;'>
+                        </div>
+
+                        <div style='margin-bottom:16px;'>
+                            <label style='display:block; font-size:0.75rem; color:#94a3b8; font-weight:bold; margin-bottom:6px;'>Catatan / SN Singkat (Opsional)</label>
+                            <input type='text' id='inpSnAccStruk' placeholder='Contoh: Struk Terlampir' style='width:100%; background:#0b0f19; color:#fff; border:1px solid #334155; border-radius:8px; padding:10px; font-size:0.85rem; box-sizing:border-box;'>
+                        </div>
+
+                        <div style='display:flex; gap:10px;'>
+                            <button type='button' id='btnBatalAccStruk' style='flex:1; padding:11px; border-radius:8px; border:1px solid #475569; background:transparent; color:#cbd5e1; font-weight:bold; cursor:pointer;'>BATAL</button>
+                            <button type='button' id='btnSubmitAccStruk' style='flex:2; padding:11px; border-radius:8px; border:none; background:#22c55e; color:#052e16; font-weight:900; cursor:pointer;'><i class='fa-solid fa-paper-plane'></i> ACC &amp; KIRIM STRUK</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modalEl);
+
+                const tutupModal = () => { modalEl.style.display = 'none'; };
+                document.getElementById('btnTutupModalAccStruk').onclick = tutupModal;
+                document.getElementById('btnBatalAccStruk').onclick = tutupModal;
+
+                document.getElementById('inpFileStrukPpob').onchange = (ev) => {
+                    const f = ev.target.files && ev.target.files[0];
+                    const wrap = document.getElementById('wrapPrevStrukPpob');
+                    const img = document.getElementById('imgPrevStrukPpob');
+                    if (f) {
+                        const r = new FileReader();
+                        r.onload = (e) => { img.src = e.target.result; wrap.style.display = 'block'; };
+                        r.readAsDataURL(f);
+                    } else {
+                        img.src = '';
+                        wrap.style.display = 'none';
                     }
+                };
+            }
 
-                    tx.update(trxRef, {
-                        status: "SUKSES",
-                        sn: snInput,
-                        modal_provider: modalProvider,
-                        provider_eksekusi: "JELITA_RELOAD_MANUAL",
-                        waktu_acc: serverTimestamp()
+            document.getElementById('infoOrderAccStruk').innerHTML = `
+                <div>User: <b style='color:#fff;'>${trx.username || email}</b></div>
+                <div>Produk: <b style='color:#38bdf8;'>${trx.jenis || 'PPOB'} ${trx.nominal || ''}</b></div>
+                <div>Tujuan: <b style='color:#facc15;'>${trx.target || trx.tujuan || '-'}</b></div>
+                <div>Bayar Member: <b style='color:#4ade80;'>Rp ${bayarRp.toLocaleString('id-ID')}</b></div>
+            `;
+
+            const inpFile = document.getElementById('inpFileStrukPpob');
+            inpFile.value = '';
+            document.getElementById('wrapPrevStrukPpob').style.display = 'none';
+            document.getElementById('imgPrevStrukPpob').src = '';
+            document.getElementById('inpModalAccStruk').value = modalDefault;
+            document.getElementById('inpSnAccStruk').value = 'Sukses (Struk Terlampir)';
+
+            const btnSubmit = document.getElementById('btnSubmitAccStruk');
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = "<i class='fa-solid fa-paper-plane'></i> ACC &amp; KIRIM STRUK";
+
+            btnSubmit.onclick = async () => {
+                const fileStruk = inpFile.files && inpFile.files[0];
+                if (!fileStruk) {
+                    return alert("Silakan pilih gambar struk dari pihak ketiga terlebih dahulu!");
+                }
+
+                const modalVal = parseInt(String(document.getElementById('inpModalAccStruk').value || '0').replace(/[^0-9]/g, ''), 10);
+                if (isNaN(modalVal) || modalVal < 0) return alert("Nominal modal provider tidak valid!");
+
+                const snText = document.getElementById('inpSnAccStruk').value.trim() || "Sukses (Struk Terlampir)";
+
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENGOMPRES STRUK...";
+
+                try {
+                    const base64Struk = await kompresStrukPpobMaster(fileStruk);
+                    btnSubmit.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENYIMPAN ACC...";
+
+                    await runTransaction(db, async (tx) => {
+                        const trxRef = doc(db, "Transaksi_PPOB", id);
+                        const poolRef = doc(db, "System_Config", "liquidity_pool");
+                        const trxTx = await tx.get(trxRef);
+                        const poolTx = await tx.get(poolRef);
+
+                        if (!trxTx.exists()) throw new Error("Data transaksi PPOB tidak ditemukan!");
+                        const sttLama = String(trxTx.data().status || "").toUpperCase();
+                        if (sttLama === "SUKSES" || sttLama === "GAGAL") {
+                            throw new Error("Transaksi ini sudah diproses sebelumnya!");
+                        }
+
+                        const buktiRef = doc(collection(db, "Bukti_Gambar"));
+                        tx.set(buktiRef, {
+                            data: base64Struk,
+                            tipe: "PPOB_STRUK",
+                            trx_id: id,
+                            uploader: "ADMIN_PUSAT",
+                            created_at: serverTimestamp()
+                        });
+
+                        tx.update(trxRef, {
+                            status: "SUKSES",
+                            sn: snText,
+                            bukti_struk: "BUKTI_ID:" + buktiRef.id,
+                            modal_provider: modalVal,
+                            provider_eksekusi: "JELITA_RELOAD_MANUAL",
+                            waktu_acc: serverTimestamp()
+                        });
+
+                        const trxData = trxTx.data();
+                        const bayarMember = Number(trxData.harga_bayar || trxData.harga_jual || bayarRp) || 0;
+                        const marginRp = bayarMember - modalVal;
+                        const saldoLama = poolTx.exists() ? (Number(poolTx.data().saldo_deposit_digiflazz) || 0) : 0;
+                        const saldoSesudah = Math.max(0, saldoLama - modalVal);
+
+                        tx.set(poolRef, {
+                            saldo_deposit_digiflazz: saldoSesudah,
+                            updated_at: serverTimestamp()
+                        }, { merge: true });
+
+                        tx.set(doc(collection(db, "Mutasi_PPOB_Provider")), {
+                            tipe: "TRANSAKSI_KELUAR",
+                            arus: "OUT",
+                            trx_id: id,
+                            username: trxData.username || email,
+                            produk: `${trxData.jenis || "PPOB"} ${trxData.nominal || ""}`.trim(),
+                            tujuan: trxData.target || trxData.tujuan || "-",
+                            sn: snText,
+                            nominal_member: bayarMember,
+                            nominal_provider: modalVal,
+                            margin_rp: marginRp,
+                            saldo_sebelum: saldoLama,
+                            saldo_sesudah: saldoSesudah,
+                            keterangan: `${trxData.username || email} • ${trxData.jenis || "PPOB"} ${trxData.nominal || ""} (${trxData.target || trxData.tujuan || "-"})`,
+                            waktu: serverTimestamp(),
+                            timestamp_local: Date.now()
+                        });
                     });
 
-                    const trxData = trxTx.data();
-                    const bayarMember = Number(trxData.harga_bayar || trxData.harga_jual || hargaBayar) || 0;
-                    const marginRp = bayarMember - modalProvider;
-                    const saldoLama = poolTx.exists() ? (Number(poolTx.data().saldo_deposit_digiflazz) || 0) : 0;
-                    const saldoSesudah = Math.max(0, saldoLama - modalProvider);
-
-                    tx.set(poolRef, {
-                        saldo_deposit_digiflazz: saldoSesudah,
-                        updated_at: serverTimestamp()
-                    }, { merge: true });
-
-                    tx.set(doc(collection(db, "Mutasi_PPOB_Provider")), {
-                        tipe: "TRANSAKSI_KELUAR",
-                        arus: "OUT",
-                        trx_id: id,
-                        username: trxData.username || email,
-                        produk: `${trxData.jenis || "PPOB"} ${trxData.nominal || ""}`.trim(),
-                        tujuan: trxData.target || trxData.tujuan || "-",
-                        sn: snInput || "-",
-                        nominal_member: bayarMember,
-                        nominal_provider: modalProvider,
-                        margin_rp: marginRp,
-                        saldo_sebelum: saldoLama,
-                        saldo_sesudah: saldoSesudah,
-                        keterangan: `${trxData.username || email} • ${trxData.jenis || "PPOB"} ${trxData.nominal || ""} (${trxData.target || trxData.tujuan || "-"})`,
-                        waktu: serverTimestamp(),
+                    await addDoc(collection(db, "Notifikasi_Personal"), {
+                        email: email,
+                        pesan: `✅ PESANAN PPOB SUKSES: Struk bukti transaksi Anda sudah tersedia dan dapat diunduh di menu Riwayat PPOB.`,
                         timestamp_local: Date.now()
                     });
-                });
 
-                await addDoc(collection(db, "Notifikasi_Personal"), {
-                    email: email,
-                    pesan: `✅ PESANAN PPOB SUKSES: Transaksi Anda telah berhasil diproses! SN/Token: ${snInput}`,
-                    timestamp_local: Date.now()
-                });
+                    modalEl.style.display = 'none';
+                    window.showToast("Transaksi PPOB ACC & Struk berhasil dikirim ke Member!");
+                    window.loadRiwayatPpob();
+                } catch (e) {
+                    alert("Gagal memproses ACC transaksi PPOB: " + (e.message || e));
+                } finally {
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = "<i class='fa-solid fa-paper-plane'></i> ACC &amp; KIRIM STRUK";
+                }
+            };
 
-                window.showToast("Transaksi PPOB ACC & Saldo Jelita Reload Terpotong!");
-                window.loadRiwayatPpob();
-            } catch (e) {
-                alert("Gagal memproses ACC transaksi PPOB: " + e.message);
-            }
+            modalEl.style.display = 'flex';
         };
 
         window.tolakPpobManual = async (id, email, harga_bayar, jenis, nominal) => {
