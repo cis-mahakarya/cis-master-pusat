@@ -1819,7 +1819,7 @@
 <script type='module'>
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 	import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check.js";
-    import { getFirestore, collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy, where, onSnapshot, limit, writeBatch, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+    import { initializeFirestore, collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy, where, onSnapshot, limit, writeBatch, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 	import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 	import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 	
@@ -1839,7 +1839,7 @@
       provider: new ReCaptchaEnterpriseProvider("6Lfyd0ouAAAAAMIOnuPzsNHfNhz7rWlaH1p5B4KJ"),
       isTokenAutoRefreshEnabled: true
     });
-	const db = getFirestore(app);
+	const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 	const auth = getAuth(app);
 	
 	const functions = getFunctions(app, "us-central1"); 
@@ -2142,21 +2142,10 @@
 		window.globalVrscPriceIdr = 0;
     window.globalVrscPriceUsdt = 0;
 
-    window.fetchPriceAdmin = async () => {
-        try {
-            const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=verus-coin&vs_currencies=idr,usd');
-            const data = await res.json();
-            window.globalVrscPriceIdr = data['verus-coin'].idr;
-            window.globalVrscPriceUsdt = data['verus-coin'].usd;
-            // Update angka di layar secara otomatis saat harga berubah (jika input tidak kosong)
-            if(document.getElementById('inpInjeksiVrsc').value) window.hitungEstimasiInjeksi();
-        } catch (e) {
-            if(window.globalVrscPriceIdr === 0) window.globalVrscPriceIdr = 2500;
-            if(window.globalVrscPriceUsdt === 0) window.globalVrscPriceUsdt = 0.15;
-        }
-    };
-    setInterval(window.fetchPriceAdmin, 60000); // Cek harga per 60 detik
-    setTimeout(window.fetchPriceAdmin, 1000);   // Tarik harga saat web dibuka
+    window.globalVrscPriceIdr = 0;
+    window.globalVrscPriceUsdt = 0;
+    window.fetchPriceAdmin = () => fetchVrscPrice();
+    setInterval(() => fetchVrscPrice(), 180000); // Sinkron otomatis tiap 3 menit (anti limit 429)
 
     window.hitungEstimasiInjeksi = () => {
         let vrsc = parseFloat(document.getElementById('inpInjeksiVrsc').value) || 0;
@@ -4563,36 +4552,73 @@
         document.getElementById('omsetMonthVrsc').innerText = formatVrscPintar(vrscPerMonth) + " VRSC"; document.getElementById('omsetMonthIdr').innerText = "Rp " + Math.floor(vrscPerMonth * globalVrscPriceIdr).toLocaleString('id-ID');
         document.getElementById('tblLiveUser').innerHTML = tbodyHtml === "" ? "<tr><td colspan='4' style='text-align:center;'>Tidak ada data radar.</td></tr>" : tbodyHtml;
     };
-    async function fetchVrscPrice() { 
-        try { 
-            let simbolDan = String.fromCharCode(38); 
-            const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=verus-coin' + simbolDan + 'vs_currencies=idr,usd'); 
-            const d = await r.json(); 
-            
-            if (d && d['verus-coin']) {
-                globalVrscPriceIdr = d['verus-coin'].idr; 
-                globalVrscPriceUsdt = d['verus-coin'].usd;
-				window.globalVrscPriceIdr = globalVrscPriceIdr;
-                window.globalVrscPriceUsdt = globalVrscPriceUsdt;
-                document.getElementById('widgetVrscIdr').innerHTML = "Rp " + globalVrscPriceIdr.toLocaleString('id-ID') + " <span style='color:#10b981; font-size:0.6rem;'>(Live)</span>"; 
-                document.getElementById('widgetVrscUsdt').innerText = "$ " + globalVrscPriceUsdt.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 4}); 
-                document.getElementById('setHarga').value = globalVrscPriceIdr; 
-            } else { throw "Harga Kosong"; }
-        } catch(e) {
-            globalVrscPriceIdr = 2500; 
-            try { 
-                const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "GLOBAL_STATS"))); 
-                if(!snap.empty && snap.docs[0].data().harga_vrsc_pusat) { globalVrscPriceIdr = snap.docs[0].data().harga_vrsc_pusat; } 
-            } catch(err) {}
-            document.getElementById('widgetVrscIdr').innerHTML = "Rp " + globalVrscPriceIdr.toLocaleString('id-ID') + " <span style='color:#f59e0b; font-size:0.6rem;'>(Backup)</span>"; 
-            document.getElementById('widgetVrscUsdt').innerText = "$ 0.16"; 
-            document.getElementById('setHarga').value = globalVrscPriceIdr;
-        } 
-        window.hitungKalkulator(); 
-		window.updateHashSlider(); 
-		window.hitungEstRegBonus();
-		window.hitungEstRewardGame(); 
+        async function fetchVrscPrice(forceRefresh = false) {
+        const lsPriceKey = "cisAdminPriceCache_v1";
+        let cached = null;
+        try {
+            const raw = localStorage.getItem(lsPriceKey);
+            if (raw) cached = JSON.parse(raw);
+        } catch (e) {}
+
+        const terapkanHarga = (idrVal, usdVal, labelBadge, warnaBadge) => {
+            globalVrscPriceIdr = Number(idrVal) || 2500;
+            globalVrscPriceUsdt = Number(usdVal) || 0.16;
+            window.globalVrscPriceIdr = globalVrscPriceIdr;
+            window.globalVrscPriceUsdt = globalVrscPriceUsdt;
+
+            const elIdr = document.getElementById('widgetVrscIdr');
+            const elUsd = document.getElementById('widgetVrscUsdt');
+            const elSet = document.getElementById('setHarga');
+            if (elIdr) elIdr.innerHTML = `Rp ${globalVrscPriceIdr.toLocaleString('id-ID')} <span style='color:${warnaBadge}; font-size:0.6rem;'>(${labelBadge})</span>`;
+            if (elUsd) elUsd.innerText = "$ " + globalVrscPriceUsdt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+            if (elSet) elSet.value = globalVrscPriceIdr;
+
+            if (typeof window.hitungKalkulator === "function") window.hitungKalkulator();
+            if (typeof window.updateHashSlider === "function") window.updateHashSlider();
+            if (typeof window.hitungEstRegBonus === "function") window.hitungEstRegBonus();
+            if (typeof window.hitungEstRewardGame === "function") window.hitungEstRewardGame();
+            const elInj = document.getElementById('inpInjeksiVrsc');
+            if (elInj && elInj.value && typeof window.hitungEstimasiInjeksi === "function") window.hitungEstimasiInjeksi();
+        };
+
+        // Jika cache masih segar (< 3 menit), langsung pakai tanpa menembak CoinGecko
+        if (!forceRefresh && cached && cached.idr > 0 && (Date.now() - cached.ts < 180000)) {
+            terapkanHarga(cached.idr, cached.usd, "Live", "#10b981");
+            return;
+        }
+
+        try {
+            let simbolDan = String.fromCharCode(38);
+            const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=verus-coin' + simbolDan + 'vs_currencies=idr,usd');
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const d = await r.json();
+
+            if (d && d['verus-coin'] && d['verus-coin'].idr) {
+                const liveIdr = d['verus-coin'].idr;
+                const liveUsd = d['verus-coin'].usd || 0.16;
+                try {
+                    localStorage.setItem(lsPriceKey, JSON.stringify({ idr: liveIdr, usd: liveUsd, ts: Date.now() }));
+                } catch (e) {}
+                terapkanHarga(liveIdr, liveUsd, "Live", "#10b981");
+            } else {
+                throw new Error("Harga Kosong");
+            }
+        } catch (e) {
+            if (cached && cached.idr > 0) {
+                terapkanHarga(cached.idr, cached.usd, "Cache", "#38bdf8");
+            } else {
+                let backupIdr = 2500;
+                try {
+                    const snap = await getDocs(query(collection(db, "System_Config"), where("tipe", "==", "GLOBAL_STATS")));
+                    if (!snap.empty && snap.docs[0].data().harga_vrsc_pusat) {
+                        backupIdr = Number(snap.docs[0].data().harga_vrsc_pusat) || 2500;
+                    }
+                } catch (err) {}
+                terapkanHarga(backupIdr, 0.16, "Backup", "#f59e0b");
+            }
+        }
     }
+
 
     let adminTimerInt = null;
 
@@ -4630,82 +4656,80 @@
         });
     };
 
-	// --- MESIN PEMULIHAN DATA (RESTORE DATA ENGINE) ---
+	    // --- MESIN PEMULIHAN & EVAKUASI DATABASE (DISASTER RECOVERY LENGKAP) ---
+    const KOLEKSI_DRC_LENGKAP = [
+        "Akun_Publik",
+        "Database_Token",
+        "P2P_Order",
+        "System_Config",
+        "Config_Mining",
+        "Config_Marketplace",
+        "Config_PPOB_Produk",
+        "Data_Staking",
+        "Laporan_Setoran",
+        "Transaksi_PPOB"
+    ];
+
     window.pulihkanDatabase = async () => {
         const fileInput = document.getElementById('inpRestoreDb');
         const btn = document.getElementById('btnRestoreDb');
         const log = document.getElementById('logBackup');
-        
-        if(!fileInput.files || fileInput.files.length === 0) {
+
+        if (!fileInput.files || fileInput.files.length === 0) {
             return alert("Silakan pilih file backup (.json) yang ingin Anda restore terlebih dahulu!");
         }
-        
-        if(!confirm("PERINGATAN SANGAT KERAS!\n\nProses ini akan menimpa data di server saat ini dengan data dari file backup.\nPastikan Anda memilih file yang benar. Lanjutkan?")) return;
-        
+        if (!confirm("PERINGATAN SANGAT KERAS!\n\nProses ini akan menimpa data di server saat ini dengan data dari file backup.\nPastikan Anda memilih file yang benar. Lanjutkan?")) return;
+
         const file = fileInput.files[0];
         const reader = new FileReader();
-        
+
         btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MEMBACA FILE BACKUP...";
         btn.disabled = true;
         log.style.color = "#fbbf24";
-        
+
         reader.onload = async (e) => {
             try {
                 const dataObj = JSON.parse(e.target.result);
-                
-                // Impor koleksi Firebase Firestore secara paralel menggunakan setDoc (menjaga ID asli)
-                // Kita panggil setDoc dari firebase-firestore
-                const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
-                
-                // 1. Restore Akun Publik
-                if(dataObj.Akun_Publik && dataObj.Akun_Publik.length > 0) {
-                    log.innerText = `Menyuntikkan balik data Akun Member (${dataObj.Akun_Publik.length} data)...`;
-                    for(let item of dataObj.Akun_Publik) {
-                        let id = item.id; delete item.id;
-                        await setDoc(doc(db, "Akun_Publik", id), item);
+                let totalPulih = 0;
+
+                for (const namaKol of KOLEKSI_DRC_LENGKAP) {
+                    const arr = dataObj[namaKol];
+                    if (Array.isArray(arr) && arr.length > 0) {
+                        for (let i = 0; i < arr.length; i += 400) {
+                            const chunk = arr.slice(i, i + 400);
+                            const batch = writeBatch(db);
+                            chunk.forEach(item => {
+                                const copyItem = { ...item };
+                                const id = copyItem.id;
+                                delete copyItem.id;
+                                if (id) batch.set(doc(db, namaKol, id), copyItem);
+                            });
+                            log.innerText = `Memulihkan ${namaKol} (${Math.min(i + 400, arr.length)}/${arr.length})...`;
+                            await batch.commit();
+                            totalPulih += chunk.length;
+                        }
                     }
                 }
-                
-                // 2. Restore Database Token
-                if(dataObj.Database_Token && dataObj.Database_Token.length > 0) {
-                    log.innerText = `Menyuntikkan balik data Stok Token (${dataObj.Database_Token.length} data)...`;
-                    for(let item of dataObj.Database_Token) {
-                        let id = item.id; delete item.id;
-                        await setDoc(doc(db, "Database_Token", id), item);
-                    }
-                }
-                
-                // 3. Restore P2P Order
-                if(dataObj.P2P_Order && dataObj.P2P_Order.length > 0) {
-                    log.innerText = `Menyuntikkan balik data Transaksi P2P (${dataObj.P2P_Order.length} data)...`;
-                    for(let item of dataObj.P2P_Order) {
-                        let id = item.id; delete item.id;
-                        await setDoc(doc(db, "P2P_Order", id), item);
-                    }
-                }
-                
-                log.innerText = "? RE-INJEKSI SUKSES! Seluruh sistem dipulihkan sempurna.";
+
+                log.innerText = `✅ RE-INJEKSI SUKSES! ${totalPulih} dokumen berhasil dipulihkan.`;
                 log.style.color = "#4ade80";
-                alert("PEMULIHAN BERHASIL!\n\nSeluruh data member, saldo, dan token telah dikembalikan ke kondisi saat backup dibuat.");
+                alert(`PEMULIHAN BERHASIL!\n\nTotal ${totalPulih} dokumen dari file backup telah dipulihkan ke server.`);
                 window.location.reload();
-                
-            } catch(err) {
+            } catch (err) {
                 console.error("RESTORE ERROR:", err);
-                log.innerText = "? Gagal memulihkan database. File rusak atau format salah.";
+                log.innerText = "❌ Gagal memulihkan database. File rusak atau format salah.";
                 log.style.color = "#ef4444";
                 btn.innerHTML = "<i class='fa-solid fa-shield-heart'></i> EKSEKUSI PEMULIHAN DATA SYSTEM";
                 btn.disabled = false;
             }
         };
-        
+
         reader.readAsText(file);
     };
-    // --------------------------------------------------
-	
-	// --- MESIN EVAKUASI DATABASE (DISASTER RECOVERY) ---
+
     window.evakuasiDatabase = async () => {
-        if(!confirm("Mulai proses evakuasi seluruh database ke memori lokal? (Ini mungkin memakan waktu beberapa detik tergantung koneksi)")) return;
-        
+        if (!confirm("Mulai proses evakuasi 10 koleksi inti database ke file .JSON lokal?")) return;
+
         const btn = document.getElementById('btnBackupDb');
         const log = document.getElementById('logBackup');
         btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> MENYEDOT DATA DARI SERVER...";
@@ -4714,50 +4738,41 @@
         log.style.color = "#fbbf24";
 
         try {
-            let backupData = {
-                timestamp_backup: new Date().toLocaleString('id-ID'),
-                Akun_Publik: [],
-                Database_Token: [],
-                P2P_Order: []
-            };
+            let backupData = { timestamp_backup: new Date().toLocaleString('id-ID') };
+            let totalDok = 0;
 
-            // 1. Sedot Data Akun Publik
-            log.innerText = "Menyedot data Akun Member (1/3)...";
-            const snapAkun = await getDocs(collection(db, "Akun_Publik"));
-            snapAkun.forEach(d => backupData.Akun_Publik.push({ id: d.id, ...d.data() }));
-
-            // 2. Sedot Data Token
-            log.innerText = "Menyedot data Gudang Token (2/3)...";
-            const snapToken = await getDocs(collection(db, "Database_Token"));
-            snapToken.forEach(d => backupData.Database_Token.push({ id: d.id, ...d.data() }));
-
-            // 3. Sedot Data P2P
-            log.innerText = "Menyedot data Riwayat P2P (3/3)...";
-            const snapP2p = await getDocs(collection(db, "P2P_Order"));
-            snapP2p.forEach(d => backupData.P2P_Order.push({ id: d.id, ...d.data() }));
+            for (let idx = 0; idx < KOLEKSI_DRC_LENGKAP.length; idx++) {
+                const namaKol = KOLEKSI_DRC_LENGKAP[idx];
+                log.innerText = `Menyedot ${namaKol} (${idx + 1}/${KOLEKSI_DRC_LENGKAP.length})...`;
+                const snap = await getDocs(collection(db, namaKol));
+                backupData[namaKol] = [];
+                snap.forEach(d => {
+                    backupData[namaKol].push({ id: d.id, ...d.data() });
+                    totalDok++;
+                });
+            }
 
             log.innerText = "Merakit file JSON...";
-            
-            // Konversi JSON dan Trigger Download
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+            const blobUrl = URL.createObjectURL(blob);
             const dlAnchorElem = document.createElement('a');
-            dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", `CIS_Backup_${Date.now()}.json`);
+            dlAnchorElem.href = blobUrl;
+            dlAnchorElem.download = `CIS_Backup_Lengkap_${Date.now()}.json`;
             document.body.appendChild(dlAnchorElem);
             dlAnchorElem.click();
             dlAnchorElem.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
 
-            log.innerText = "? Evakuasi Sukses! File Backup telah diunduh.";
+            log.innerText = `✅ Evakuasi Sukses! ${totalDok} dokumen berhasil diunduh.`;
             log.style.color = "#4ade80";
-            window.showToast("Database Berhasil Dievakuasi!");
-
-        } catch(e) {
+            window.showToast("Backup Lengkap Berhasil Diunduh!");
+        } catch (e) {
             console.error("BACKUP ERROR:", e);
-            log.innerText = "? Gagal menyedot data. Cek koneksi Anda.";
+            log.innerText = "❌ Gagal menyedot data. Cek koneksi Anda.";
             log.style.color = "#ef4444";
         }
 
-        btn.innerHTML = "<i class='fa-solid fa-cloud-arrow-down'></i> DOWNLOAD BACKUP DATABASE (.JSON)";
+        btn.innerHTML = "<i class='fa-solid fa-cloud-arrow-down'></i> 1. DOWNLOAD BACKUP DATABASE (.JSON)";
         btn.disabled = false;
     };
     // --------------------------------------------------
