@@ -5238,8 +5238,48 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             btn.innerHTML = "<i class='fa-solid fa-save'></i> SIMPAN PENGATURAN MENU"; btn.disabled = false;
         };
 
-		// --- MESIN DAFTAR HARGA PRODUK PPOB MANUAL ---
+		        // --- MESIN DAFTAR HARGA PRODUK PPOB MANUAL ---
         window.cachedProdukPpob = [];
+        window._filterProvEwalletMaster = "ALL";
+
+        const deteksiProviderEwalletMaster = (namaRaw) => {
+            const upper = String(namaRaw || '').toUpperCase().trim();
+            const daftarMerek = [
+                { key: 'SHOPEEPAY', cek: ['SHOPEEPAY', 'SHOPEE'] },
+                { key: 'GOPAY', cek: ['GOPAY', 'GO-PAY', 'GOJEK'] },
+                { key: 'DANA', cek: ['DANA'] },
+                { key: 'OVO', cek: ['OVO'] },
+                { key: 'LINKAJA', cek: ['LINKAJA', 'LINK AJA'] },
+                { key: 'ISAKU', cek: ['ISAKU', 'I.SAKU'] },
+                { key: 'SAKUKU', cek: ['SAKUKU'] },
+                { key: 'GRAB', cek: ['GRAB'] },
+                { key: 'MAXIM', cek: ['MAXIM'] },
+                { key: 'SEABANK', cek: ['SEABANK'] }
+            ];
+            for (const m of daftarMerek) {
+                if (m.cek.some(kata => upper.includes(kata))) return m.key;
+            }
+            const hurufAwal = upper.match(/^[A-Z]+/);
+            return hurufAwal ? hurufAwal[0] : 'LAINNYA';
+        };
+
+        const warnaProviderMaster = {
+            DANA: '#0284c7',
+            OVO: '#7e22ce',
+            GOPAY: '#16a34a',
+            SHOPEEPAY: '#ea580c',
+            LINKAJA: '#dc2626',
+            ISAKU: '#2563eb',
+            SAKUKU: '#0891b2',
+            GRAB: '#059669',
+            MAXIM: '#ca8a04',
+            SEABANK: '#d97706'
+        };
+
+        window.pilihFilterProvMaster = (prov) => {
+            window._filterProvEwalletMaster = prov || "ALL";
+            window.renderTabelProdukPpob();
+        };
 
         window.loadProdukPpobMaster = async () => {
             const tbody = document.getElementById('tblProdukPpobMaster');
@@ -5250,8 +5290,18 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
                 let arr = [];
                 snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
                 arr.sort((a, b) => {
-                    let cmp = String(a.jenis || "").localeCompare(String(b.jenis || ""));
-                    return cmp !== 0 ? cmp : (Number(a.harga) || 0) - (Number(b.harga) || 0);
+                    const cmpJenis = String(a.jenis || "").localeCompare(String(b.jenis || ""));
+                    if (cmpJenis !== 0) return cmpJenis;
+
+                    // Khusus EWALLET: Kelompokkan per merek dulu, baru urut harga
+                    if (a.jenis === "EWALLET" && b.jenis === "EWALLET") {
+                        const cmpProv = deteksiProviderEwalletMaster(a.nama).localeCompare(deteksiProviderEwalletMaster(b.nama));
+                        if (cmpProv !== 0) return cmpProv;
+                    }
+
+                    const diffHarga = (Number(a.harga) || 0) - (Number(b.harga) || 0);
+                    if (diffHarga !== 0) return diffHarga;
+                    return String(a.nama || "").localeCompare(String(b.nama || ""), 'id', { numeric: true });
                 });
                 window.cachedProdukPpob = arr;
                 window.renderTabelProdukPpob();
@@ -5264,7 +5314,51 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             const tbody = document.getElementById('tblProdukPpobMaster');
             if (!tbody) return;
             const filterKat = document.getElementById('filterProdukPpobMaster')?.value || "ALL";
-            const rows = (window.cachedProdukPpob || []).filter(p => filterKat === "ALL" || p.jenis === filterKat);
+            const baseRows = (window.cachedProdukPpob || []).filter(p => filterKat === "ALL" || p.jenis === filterKat);
+
+            // Siapkan bar tombol filter provider khusus EWALLET di atas tabel
+            const tblEl = tbody.closest('table');
+            let wrapProv = document.getElementById('wrapFilterProvMaster');
+            if (!wrapProv && tblEl && tblEl.parentNode) {
+                wrapProv = document.createElement('div');
+                wrapProv.id = 'wrapFilterProvMaster';
+                wrapProv.style.cssText = 'display:none; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding:8px; background:rgba(15,23,42,0.7); border:1px solid #1e293b; border-radius:8px;';
+                tblEl.parentNode.insertBefore(wrapProv, tblEl);
+            }
+
+            const ewalletRows = baseRows.filter(p => p.jenis === "EWALLET");
+            const daftarProv = [...new Set(ewalletRows.map(p => deteksiProviderEwalletMaster(p.nama)))].sort();
+
+            if (window._filterProvEwalletMaster !== "ALL" && !daftarProv.includes(window._filterProvEwalletMaster)) {
+                window._filterProvEwalletMaster = "ALL";
+            }
+
+            if (wrapProv) {
+                if ((filterKat === "EWALLET" || filterKat === "ALL") && daftarProv.length > 0) {
+                    const renderBtnProv = (kode, label, warnaAktif) => {
+                        const isAktif = window._filterProvEwalletMaster === kode;
+                        const bg = isAktif ? warnaAktif : '#0f172a';
+                        const clr = isAktif ? '#ffffff' : '#cbd5e1';
+                        const brd = isAktif ? warnaAktif : '#334155';
+                        return `<button type='button' onclick='window.pilihFilterProvMaster("${kode}")' style='padding:5px 10px; border-radius:6px; border:1px solid ${brd}; background:${bg}; color:${clr}; font-size:0.7rem; font-weight:bold; cursor:pointer;'>${label}</button>`;
+                    };
+
+                    let provHtml = renderBtnProv("ALL", `SEMUA (${baseRows.length})`, "#f59e0b");
+                    daftarProv.forEach(prov => {
+                        const jml = ewalletRows.filter(p => deteksiProviderEwalletMaster(p.nama) === prov).length;
+                        provHtml += renderBtnProv(prov, `${prov} (${jml})`, warnaProviderMaster[prov] || "#0284c7");
+                    });
+                    wrapProv.innerHTML = provHtml;
+                    wrapProv.style.display = 'flex';
+                } else {
+                    wrapProv.style.display = 'none';
+                    window._filterProvEwalletMaster = "ALL";
+                }
+            }
+
+            const rows = window._filterProvEwalletMaster === "ALL"
+                ? baseRows
+                : baseRows.filter(p => p.jenis === "EWALLET" && deteksiProviderEwalletMaster(p.nama) === window._filterProvEwalletMaster);
 
             if (rows.length === 0) {
                 tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:15px;'>Belum ada produk manual. Web Member sementara memakai harga bawaan.</td></tr>";
@@ -5272,7 +5366,25 @@ let payload = { tipe: "GLOBAL_STATS", online: onl, registered: reg, withdrawn: w
             }
 
             let html = "";
+            let lastGroupKey = "";
             rows.forEach(p => {
+                if (p.jenis === "EWALLET") {
+                    const prov = deteksiProviderEwalletMaster(p.nama);
+                    const groupKey = "EWALLET_" + prov;
+                    if (groupKey !== lastGroupKey) {
+                        lastGroupKey = groupKey;
+                        const accent = warnaProviderMaster[prov] || "#38bdf8";
+                        const jmlProv = rows.filter(x => x.jenis === "EWALLET" && deteksiProviderEwalletMaster(x.nama) === prov).length;
+                        html += `<tr style='background:rgba(15,23,42,0.95);'>
+                            <td colspan='4' style='padding:7px 10px; border-left:4px solid ${accent}; color:${accent}; font-weight:bold; font-size:0.75rem; letter-spacing:0.6px;'>
+                                <i class='fa-solid fa-wallet'></i> ${prov} <span style='color:#94a3b8; font-weight:normal;'>(${jmlProv} produk)</span>
+                            </td>
+                        </tr>`;
+                    }
+                } else {
+                    lastGroupKey = p.jenis || "";
+                }
+
                 const modalRp = Number(p.modal) || 0;
                 const hargaRp = Number(p.harga) || 0;
                 const marginRp = modalRp > 0 ? (hargaRp - modalRp) : 0;
