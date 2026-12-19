@@ -418,14 +418,15 @@
             </div>
         </div>
 
-        <!-- RINCIAN MUTASI PUSAT -->
+                <!-- RINCIAN MUTASI PUSAT -->
         <div class='card-panel'>
-            <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;'>
+            <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;'>
                 <h4 style='margin:0;'><i class='fa-solid fa-list-check'></i> Rincian Buku Kas Bulan Ini</h4>
+                <div id='filterBukuKasPusat' style='display:flex; flex-wrap:wrap; gap:6px;'></div>
             </div>
             <div class='table-wrap'>
                 <table>
-                    <thead><tr><th>Waktu</th><th>Jenis</th><th>Deskripsi</th><th style='text-align:right;'>Nominal</th></tr></thead>
+                    <thead><tr><th>Waktu</th><th>Kategori</th><th>Deskripsi</th><th style='text-align:right;'>Nominal / Keterangan</th></tr></thead>
                     <tbody id='tblAkuntansiPusat'><tr><td colspan='4' style='text-align:center;'>Memuat buku kas...</td></tr></tbody>
                 </table>
             </div>
@@ -3597,161 +3598,325 @@
         btn.disabled = false;
     };
 
+        window._mutasiKasBulanIni = [];
+    window._filterKasPusat = "ALL";
+
+    const klasifikasiMutasiPusat = (x) => {
+        const jenis = String(x.jenis || "").toUpperCase();
+        const nom = Number(x.nominal) || 0;
+        const deskAsli = String(x.deskripsi || "-").trim();
+
+        // 1. Uang tunai masuk (Setoran Tim / Deposit Mitra)
+        if (jenis === "IN_FIAT") {
+            return {
+                grup: "KAS",
+                label: "KAS MASUK",
+                bg: "rgba(34, 197, 94, 0.16)",
+                border: "#22c55e",
+                color: "#4ade80",
+                desk: deskAsli,
+                nomTeks: `+ Rp ${nom.toLocaleString('id-ID')}`,
+                subTeks: "Uang Tunai Masuk"
+            };
+        }
+
+        // 2. Biaya operasional manual
+        if (jenis === "OUT_OP") {
+            return {
+                grup: "KAS",
+                label: "BIAYA OP",
+                bg: "rgba(245, 158, 11, 0.16)",
+                border: "#f59e0b",
+                color: "#fbbf24",
+                nomColor: "#f87171",
+                desk: deskAsli.replace(/^BIAYA OP:\s*/i, ""),
+                nomTeks: `- Rp ${nom.toLocaleString('id-ID')}`,
+                subTeks: "Biaya Operasional"
+            };
+        }
+
+        // 3. Suplai koin VRSC ke Brankas Tim / Member (non-tunai, nominal Rp 0)
+        if (jenis === "OUT" && nom === 0 && /vrsc/i.test(deskAsli)) {
+            const matchVrsc = deskAsli.match(/([\d.,]+)\s*vrsc/i);
+            let vrscTampil = "Non-Tunai";
+            if (matchVrsc) {
+                const angkaVrsc = parseFloat(matchVrsc[1].replace(/,/g, '')) || 0;
+                vrscTampil = `${angkaVrsc.toLocaleString('id-ID', { maximumFractionDigits: 6 })} VRSC`;
+            }
+            return {
+                grup: "SUPLAI",
+                label: "SUPLAI TIM",
+                bg: "rgba(168, 85, 247, 0.16)",
+                border: "#a855f7",
+                color: "#c084fc",
+                desk: deskAsli,
+                nomTeks: vrscTampil,
+                subTeks: "Kiriman Koin (Non-Tunai)"
+            };
+        }
+
+        // 4. Kas keluar / WD / Beban sistem Rupiah
+        if (jenis === "OUT" || jenis === "PPOB_OUT") {
+            return {
+                grup: "KAS",
+                label: jenis === "PPOB_OUT" ? "MODAL PPOB" : "KAS KELUAR",
+                bg: "rgba(239, 68, 68, 0.16)",
+                border: "#ef4444",
+                color: "#f87171",
+                desk: deskAsli,
+                nomTeks: `- Rp ${nom.toLocaleString('id-ID')}`,
+                subTeks: "Beban Sistem / WD"
+            };
+        }
+
+        // 5. Order belanja PPOB dari saldo PPOB member
+        if (jenis === "PPOB_IN") {
+            const deskBersih = deskAsli.replace(/^PPOB\s*(?:\[[^\]]+\])?:\s*/i, "");
+            return {
+                grup: "PPOB",
+                label: "ORDER PPOB",
+                bg: "rgba(56, 189, 248, 0.16)",
+                border: "#38bdf8",
+                color: "#38bdf8",
+                desk: deskBersih,
+                nomTeks: `Rp ${nom.toLocaleString('id-ID')}`,
+                subTeks: "Pakai Saldo PPOB"
+            };
+        }
+
+        // 6. Pengembalian saldo PPOB gagal
+        if (jenis === "PPOB_REFUND") {
+            const deskBersih = deskAsli.replace(/^REFUND PPOB GAGAL:\s*/i, "");
+            return {
+                grup: "PPOB",
+                label: "REFUND PPOB",
+                bg: "rgba(249, 115, 22, 0.16)",
+                border: "#f97316",
+                color: "#fb923c",
+                desk: deskBersih,
+                nomTeks: `Rp ${nom.toLocaleString('id-ID')}`,
+                subTeks: "Saldo Kembali ke Member"
+            };
+        }
+
+        // Fallback untuk jenis lainnya
+        return {
+            grup: "KAS",
+            label: jenis || "LAINNYA",
+            bg: "rgba(148, 163, 184, 0.16)",
+            border: "#64748b",
+            color: "#cbd5e1",
+            desk: deskAsli,
+            nomTeks: `Rp ${nom.toLocaleString('id-ID')}`,
+            subTeks: ""
+        };
+    };
+
+    window.renderTabelBukuKasPusat = (filterBaru = null) => {
+        if (filterBaru) window._filterKasPusat = filterBaru;
+        const aktif = window._filterKasPusat || "ALL";
+        const semua = window._mutasiKasBulanIni || [];
+
+        // Render tombol filter cepat + jumlah baris tiap kategori
+        const wrapFilter = document.getElementById('filterBukuKasPusat');
+        if (wrapFilter) {
+            const cntAll = semua.length;
+            const cntKas = semua.filter(i => i._meta.grup === "KAS").length;
+            const cntPpob = semua.filter(i => i._meta.grup === "PPOB").length;
+            const cntSuplai = semua.filter(i => i._meta.grup === "SUPLAI").length;
+
+            const buatBtn = (kode, teks, warnaAktif) => {
+                const isOn = aktif === kode;
+                const bg = isOn ? warnaAktif : "#0b0f19";
+                const clr = isOn ? "#0f172a" : "#cbd5e1";
+                const brd = isOn ? warnaAktif : "#334155";
+                return `<button type='button' onclick='window.renderTabelBukuKasPusat("${kode}")' style='padding:5px 10px; border-radius:6px; border:1px solid ${brd}; background:${bg}; color:${clr}; font-size:0.7rem; font-weight:800; cursor:pointer;'>${teks}</button>`;
+            };
+
+            wrapFilter.innerHTML =
+                buatBtn("ALL", `Semua (${cntAll})`, "#e2e8f0") +
+                buatBtn("KAS", `Kas Tunai (${cntKas})`, "#4ade80") +
+                buatBtn("PPOB", `PPOB (${cntPpob})`, "#38bdf8") +
+                buatBtn("SUPLAI", `Suplai VRSC (${cntSuplai})`, "#c084fc");
+        }
+
+        const tbody = document.getElementById('tblAkuntansiPusat');
+        if (!tbody) return;
+
+        const rows = aktif === "ALL" ? semua : semua.filter(i => i._meta.grup === aktif);
+        if (rows.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:16px;'>Tidak ada catatan pada kategori ini di bulan terpilih.</td></tr>";
+            return;
+        }
+
+        let html = "";
+        rows.forEach(x => {
+            const m = x._meta;
+            const wktFormat = new Date(x.ms).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            const warnaNominal = m.nomColor || m.color;
+            const subHtml = m.subTeks ? `<div style='font-size:0.62rem; color:#94a3b8; font-weight:normal; margin-top:2px;'>${m.subTeks}</div>` : "";
+
+            html += `<tr style='border-bottom:1px solid #334155;'>
+                <td style='font-size:0.72rem; color:#94a3b8; white-space:nowrap;'>${wktFormat}</td>
+                <td style='white-space:nowrap;'><span class='badge' style='background:${m.bg}; color:${m.color}; border:1px solid ${m.border}; font-size:0.62rem;'>${m.label}</span></td>
+                <td style='font-size:0.78rem; color:#e2e8f0;'><b>${m.desk}</b></td>
+                <td style='color:${warnaNominal}; font-weight:800; text-align:right; white-space:nowrap;'>${m.nomTeks}${subHtml}</td>
+            </tr>`;
+        });
+
+        tbody.innerHTML = html;
+    };
+
     window.loadAkuntansiPusat = async () => {
-            const tbody = document.getElementById('tblAkuntansiPusat');
-            const tbodyOp = document.getElementById('tblBiayaOperasional');
-            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Menarik Laporan Induk...</td></tr>";
+        const tbody = document.getElementById('tblAkuntansiPusat');
+        const tbodyOp = document.getElementById('tblBiayaOperasional');
+        tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Menarik Laporan Induk...</td></tr>";
 
-            try {
-                let nowD = new Date();
-                let currentMonthKey = nowD.getFullYear() + "-" + String(nowD.getMonth()+1).padStart(2, '0');
+        try {
+            let nowD = new Date();
+            let currentMonthKey = nowD.getFullYear() + "-" + String(nowD.getMonth()+1).padStart(2, '0');
 
-                // --- 1. Tarik Data Mutasi Pusat ---
-                const snapMutasi = await getDocs(query(collection(db, "Mutasi_Pusat")));
-                let allMutasi = [];
-                let monthSet = new Set();
-                monthSet.add(currentMonthKey); 
+            // --- 1. Tarik Data Mutasi Pusat ---
+            const snapMutasi = await getDocs(query(collection(db, "Mutasi_Pusat")));
+            let allMutasi = [];
+            let monthSet = new Set();
+            monthSet.add(currentMonthKey);
 
-                snapMutasi.forEach(d => {
-                    let x = d.data();
-                    let wkt = x.waktu;
-                    let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                    if(ms > 0) {
-                        let dt = new Date(ms);
-                        let mStr = dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2, '0');
-                        monthSet.add(mStr);
-                        allMutasi.push({ id: d.id, monthKey: mStr, ms: ms, ...x });
-                    }
-                });
+            snapMutasi.forEach(d => {
+                let x = d.data();
+                let wkt = x.waktu;
+                let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
+                if(ms > 0) {
+                    let dt = new Date(ms);
+                    let mStr = dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2, '0');
+                    monthSet.add(mStr);
+                    allMutasi.push({ id: d.id, monthKey: mStr, ms: ms, ...x });
+                }
+            });
 
-                let sortedMonths = Array.from(monthSet).sort((a,b) => b.localeCompare(a));
-                let selFilter = document.getElementById('masterFilterBulanAkuntansi');
-                let selectedMonth = selFilter.value || currentMonthKey;
-                window.currentBulanAkuntansi = selectedMonth; 
-                
-                let optHtml = "";
-                sortedMonths.forEach(m => {
-                    let [yyyy, mm] = m.split("-");
-                    let mName = new Date(yyyy, parseInt(mm)-1, 1).toLocaleString('id-ID', {month:'long', year:'numeric'});
-                    let isSel = m === selectedMonth ? "selected" : "";
-                    optHtml += `<option value="${m}" ${isSel}>${mName}</option>`;
-                });
-                selFilter.innerHTML = optHtml;
-                selectedMonth = selFilter.value;
+            let sortedMonths = Array.from(monthSet).sort((a,b) => b.localeCompare(a));
+            let selFilter = document.getElementById('masterFilterBulanAkuntansi');
+            let selectedMonth = (selFilter.value && sortedMonths.includes(selFilter.value)) ? selFilter.value : currentMonthKey;
+            window.currentBulanAkuntansi = selectedMonth;
 
-                // --- 2. Kalkulasi Arus Kas ---
-                let totalIn = 0; let totalOut = 0; let totalOutOp = 0; 
-                let htmlTable = ""; let htmlTableOp = ""; 
+            let optHtml = "";
+            sortedMonths.forEach(m => {
+                let [yyyy, mm] = m.split("-");
+                let mName = new Date(yyyy, parseInt(mm)-1, 1).toLocaleString('id-ID', {month:'long', year:'numeric'});
+                let isSel = m === selectedMonth ? "selected" : "";
+                optHtml += `<option value="${m}" ${isSel}>${mName}</option>`;
+            });
+            selFilter.innerHTML = optHtml;
+            selectedMonth = selFilter.value;
 
-                let filteredMutasi = allMutasi.filter(x => x.monthKey === selectedMonth).sort((a,b) => b.ms - a.ms);
+            // --- 2. Kalkulasi Arus Kas ---
+            let totalIn = 0; let totalOut = 0; let totalOutOp = 0;
+            let htmlTableOp = "";
 
-                filteredMutasi.forEach(x => {
-                    let isIncome = (x.jenis === "IN_FIAT");
-                    let isExpense = (x.jenis === "OUT" || x.jenis === "PPOB_OUT");
-                    let isOpExpense = (x.jenis === "OUT_OP"); 
-                    
-                    if (isIncome) totalIn += x.nominal;
-                    if (isExpense) totalOut += x.nominal;
-                    if (isOpExpense) totalOutOp += x.nominal;
+            let filteredMutasi = allMutasi
+                .filter(x => x.monthKey === selectedMonth)
+                .sort((a,b) => b.ms - a.ms)
+                .map(x => ({ ...x, _meta: klasifikasiMutasiPusat(x) }));
 
+            filteredMutasi.forEach(x => {
+                let nom = Number(x.nominal) || 0;
+                let isIncome = (x.jenis === "IN_FIAT");
+                let isExpense = (x.jenis === "OUT" || x.jenis === "PPOB_OUT");
+                let isOpExpense = (x.jenis === "OUT_OP");
+
+                if (isIncome) totalIn += nom;
+                if (isExpense) totalOut += nom;
+                if (isOpExpense) totalOutOp += nom;
+
+                if (isOpExpense) {
                     let wktFormat = new Date(x.ms).toLocaleString('id-ID', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
-                    
-                    let color = isIncome ? "#4ade80" : ((isExpense || isOpExpense) ? "#f87171" : "#94a3b8");
-                    let sign = isIncome ? "+" : ((isExpense || isOpExpense) ? "-" : "");
-                    
-                    htmlTable += `<tr style='border-bottom:1px solid #334155;'>
+                    htmlTableOp += `<tr style='border-bottom:1px solid #334155;'>
                         <td style='font-size:0.7rem; color:#94a3b8;'>${wktFormat}</td>
-                        <td><span class='badge' style='background:rgba(255,255,255,0.1); color:${color}; font-size:0.6rem;'>${x.jenis}</span></td>
-                        <td style='font-size:0.75rem; color:#e2e8f0;'><b>${x.deskripsi}</b></td>
-                        <td style='color:${color}; font-weight:bold; text-align:right;'>${sign} Rp ${(x.nominal||0).toLocaleString('id-ID')}</td>
+                        <td style='font-size:0.75rem; color:#e2e8f0;'><b>${String(x.deskripsi || '').replace(/^BIAYA OP:\s*/i, "")}</b></td>
+                        <td style='color:#ef4444; font-weight:bold; text-align:right;'>Rp ${nom.toLocaleString('id-ID')}</td>
+                        <td style='text-align:center;'>
+                            <button class='action-btn btn-del' onclick='window.hapusBiayaOperasional("${x.id}")' title='Batalkan/Hapus Pengeluaran'><i class='fa-solid fa-xmark'></i></button>
+                        </td>
                     </tr>`;
+                }
+            });
 
-                    if (isOpExpense) {
-                        htmlTableOp += `<tr style='border-bottom:1px solid #334155;'>
-                            <td style='font-size:0.7rem; color:#94a3b8;'>${wktFormat}</td>
-                            <td style='font-size:0.75rem; color:#e2e8f0;'><b>${x.deskripsi.replace("BIAYA OP: ", "")}</b></td>
-                            <td style='color:#ef4444; font-weight:bold; text-align:right;'>Rp ${(x.nominal||0).toLocaleString('id-ID')}</td>
-                            <td style='text-align:center;'>
-                                <button class='action-btn btn-del' onclick='window.hapusBiayaOperasional("${x.id}")' title='Batalkan/Hapus Pengeluaran'><i class='fa-solid fa-xmark'></i></button>
-                            </td>
-                        </tr>`;
-                    }
-                });
+            window._mutasiKasBulanIni = filteredMutasi;
+            window.renderTabelBukuKasPusat();
 
-                let profit = totalIn - totalOut - totalOutOp;
-                document.getElementById('kasTotalIn').innerText = "Rp " + totalIn.toLocaleString('id-ID');
-                document.getElementById('kasTotalOut').innerText = "Rp " + totalOut.toLocaleString('id-ID');
-                let elKasOp = document.getElementById('kasTotalOp');
-                if (elKasOp) elKasOp.innerText = "- Rp " + totalOutOp.toLocaleString('id-ID');
-                
-                let elProfit = document.getElementById('kasProfit');
-                if (profit > 0) { elProfit.innerHTML = `<i class='fa-solid fa-arrow-trend-up'></i> + Rp ${profit.toLocaleString('id-ID')}`; elProfit.style.color = "#4ade80"; } 
-                else if (profit < 0) { elProfit.innerHTML = `<i class='fa-solid fa-arrow-trend-down'></i> - Rp ${Math.abs(profit).toLocaleString('id-ID')}`; elProfit.style.color = "#ef4444"; } 
-                else { elProfit.innerHTML = "Rp 0"; elProfit.style.color = "#facc15"; }
+            let profit = totalIn - totalOut - totalOutOp;
+            document.getElementById('kasTotalIn').innerText = "Rp " + totalIn.toLocaleString('id-ID');
+            document.getElementById('kasTotalOut').innerText = "Rp " + totalOut.toLocaleString('id-ID');
+            let elKasOp = document.getElementById('kasTotalOp');
+            if (elKasOp) elKasOp.innerText = "- Rp " + totalOutOp.toLocaleString('id-ID');
 
-                tbody.innerHTML = htmlTable || "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:15px;'>Tidak ada transaksi keuangan di bulan ini.</td></tr>";
-                if(tbodyOp) tbodyOp.innerHTML = htmlTableOp || "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:15px;'>Belum ada catatan biaya operasional di bulan ini.</td></tr>";
+            let elProfit = document.getElementById('kasProfit');
+            if (profit > 0) { elProfit.innerHTML = `<i class='fa-solid fa-arrow-trend-up'></i> + Rp ${profit.toLocaleString('id-ID')}`; elProfit.style.color = "#4ade80"; }
+            else if (profit < 0) { elProfit.innerHTML = `<i class='fa-solid fa-arrow-trend-down'></i> - Rp ${Math.abs(profit).toLocaleString('id-ID')}`; elProfit.style.color = "#ef4444"; }
+            else { elProfit.innerHTML = "Rp 0"; elProfit.style.color = "#facc15"; }
 
-                // --- 3. Analisis Tokenomics & P2P DENGAN RINCIAN ---
-                let tknDicetak = 0; let p2pTim = 0; let p2pMember = 0;
-                let htmlDetailTim = ""; let htmlDetailMember = "";
+            if(tbodyOp) tbodyOp.innerHTML = htmlTableOp || "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:15px;'>Belum ada catatan biaya operasional di bulan ini.</td></tr>";
 
-                const snapTkn = await getDocs(query(collection(db, "Database_Token")));
-                snapTkn.forEach(d => {
-                    let x = d.data(); let wkt = x.dibuat_pada; let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                    if(ms > 0) {
-                        let mStr = new Date(ms).getFullYear() + "-" + String(new Date(ms).getMonth()+1).padStart(2, '0');
-                        if (mStr === selectedMonth && x.nominal_rupiah) tknDicetak += x.nominal_rupiah;
-                    }
-                });
+            // --- 3. Analisis Tokenomics & P2P DENGAN RINCIAN ---
+            let tknDicetak = 0; let p2pTim = 0; let p2pMember = 0;
+            let htmlDetailTim = ""; let htmlDetailMember = "";
 
-                const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("status", "==", "SELESAI")));
-                snapP2P.forEach(d => {
-                    let x = d.data(); let wkt = x.waktu_update || x.waktu_order; let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
-                    if(ms > 0) {
-                        let dt = new Date(ms);
-                        let mStr = dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2, '0');
-                        if (mStr === selectedMonth) {
-                            let nominal = x.total_harga || x.total_bayar_rp || 0;
-                            let tglStr = dt.toLocaleString('id-ID', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
-                            let pnj = x.penjual_user || x.penjual || 'Unknown';
-                            let pmb = x.pembeli_user || x.pembeli || 'Unknown';
+            const snapTkn = await getDocs(query(collection(db, "Database_Token")));
+            snapTkn.forEach(d => {
+                let x = d.data(); let wkt = x.dibuat_pada; let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
+                if(ms > 0) {
+                    let mStr = new Date(ms).getFullYear() + "-" + String(new Date(ms).getMonth()+1).padStart(2, '0');
+                    if (mStr === selectedMonth && x.nominal_rupiah) tknDicetak += x.nominal_rupiah;
+                }
+            });
 
-                            let rowHtml = `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
-                                <div style="flex:1;">
-                                    <b style="color:#e2e8f0;">${pnj} <i class="fa-solid fa-arrow-right" style="font-size:0.6rem; color:#64748b;"></i> ${pmb}</b><br>
-                                    <span style="font-size:0.6rem; color:#94a3b8;">${tglStr}</span>
-                                </div>
-                                <div style="text-align:right;">
-                                    <b style="color:#f1c40f;">Rp ${nominal.toLocaleString('id-ID')}</b><br>
-                                    <button onclick='window.hapusP2PMaster("${d.id}")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-trash"></i> Hapus</button>
-                                </div>
-                            </div>`;
+            const snapP2P = await getDocs(query(collection(db, "P2P_Order"), where("status", "==", "SELESAI")));
+            snapP2P.forEach(d => {
+                let x = d.data(); let wkt = x.waktu_update || x.waktu_order; let ms = wkt ? (wkt.seconds ? wkt.seconds * 1000 : wkt) : 0;
+                if(ms > 0) {
+                    let dt = new Date(ms);
+                    let mStr = dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2, '0');
+                    if (mStr === selectedMonth) {
+                        let nominal = x.total_harga || x.total_bayar_rp || 0;
+                        let tglStr = dt.toLocaleString('id-ID', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+                        let pnj = x.penjual_user || x.penjual || 'Unknown';
+                        let pmb = x.pembeli_user || x.pembeli || 'Unknown';
 
-                            if (x.sumber_dana === "MASTER") {
-                                p2pTim += nominal; 
-                                htmlDetailTim += rowHtml;
-                            } else {
-                                p2pMember += nominal; 
-                                htmlDetailMember += rowHtml;
-                            }
+                        let rowHtml = `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.1); padding:6px 0;">
+                            <div style="flex:1;">
+                                <b style="color:#e2e8f0;">${pnj} <i class="fa-solid fa-arrow-right" style="font-size:0.6rem; color:#64748b;"></i> ${pmb}</b><br>
+                                <span style="font-size:0.6rem; color:#94a3b8;">${tglStr}</span>
+                            </div>
+                            <div style="text-align:right;">
+                                <b style="color:#f1c40f;">Rp ${nominal.toLocaleString('id-ID')}</b><br>
+                                <button onclick='window.hapusP2PMaster("${d.id}")' style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:2px 5px; border-radius:4px; font-size:0.6rem; cursor:pointer; margin-top:3px;"><i class="fa-solid fa-trash"></i> Hapus</button>
+                            </div>
+                        </div>`;
+
+                        if (x.sumber_dana === "MASTER") {
+                            p2pTim += nominal;
+                            htmlDetailTim += rowHtml;
+                        } else {
+                            p2pMember += nominal;
+                            htmlDetailMember += rowHtml;
                         }
                     }
-                });
+                }
+            });
 
-                document.getElementById('statTokenCetak').innerText = "Rp " + tknDicetak.toLocaleString('id-ID');
-                document.getElementById('statP2pTim').innerText = "Rp " + p2pTim.toLocaleString('id-ID');
-                document.getElementById('statP2pMember').innerText = "Rp " + p2pMember.toLocaleString('id-ID');
-                document.getElementById('statRasioJual').innerText = (tknDicetak > 0 ? ((p2pTim / tknDicetak) * 100).toFixed(1) : 0) + "%";
+            document.getElementById('statTokenCetak').innerText = "Rp " + tknDicetak.toLocaleString('id-ID');
+            document.getElementById('statP2pTim').innerText = "Rp " + p2pTim.toLocaleString('id-ID');
+            document.getElementById('statP2pMember').innerText = "Rp " + p2pMember.toLocaleString('id-ID');
+            document.getElementById('statRasioJual').innerText = (tknDicetak > 0 ? ((p2pTim / tknDicetak) * 100).toFixed(1) : 0) + "%";
 
-                let boxTim = document.getElementById('rincianP2pTimAkun');
-                if(boxTim) boxTim.innerHTML = htmlDetailTim || "<div style='text-align:center; color:#64748b; padding:10px;'>Belum ada data.</div>";
-                
-                let boxMember = document.getElementById('rincianP2pMember');
-                if(boxMember) boxMember.innerHTML = htmlDetailMember || "<div style='text-align:center; color:#64748b; padding:10px;'>Belum ada data.</div>";
+            let boxTim = document.getElementById('rincianP2pTimAkun');
+            if(boxTim) boxTim.innerHTML = htmlDetailTim || "<div style='text-align:center; color:#64748b; padding:10px;'>Belum ada data.</div>";
 
-            } catch(e) { console.error(e); }
-        };
+            let boxMember = document.getElementById('rincianP2pMember');
+            if(boxMember) boxMember.innerHTML = htmlDetailMember || "<div style='text-align:center; color:#64748b; padding:10px;'>Belum ada data.</div>";
+
+        } catch(e) { console.error(e); }
+    };
 
         // --- FUNGSI HAPUS TRANSAKSI P2P (MASTER) ---
         window.hapusP2PMaster = async (id) => {
